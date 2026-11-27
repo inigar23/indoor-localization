@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Indoor Localization Research Simulation</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Vendor libraries (local offline copies) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/plotly.min.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <!-- MathJax Configuration & Pure Vector SVG Engine (Zero External Font Dependencies) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      svg: {
+        fontCache: 'global'
+      },
+      startup: {
+        pageReady: () => {
+          return MathJax.startup.defaultPageReady();
+        }
+      }
+    };
+  </script>
+  <script src="vendor/tex-svg.js" id="MathJax-script"></script>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo-group">
+      <span class="logo-badge">3D LOC-SIM</span>
+      <h1>3D Indoor Localization & Anchor Placement Laboratory</h1>
+    </div>
+    <div class="header-badges">
+      <span id="room-dims-badge" class="pill-badge">10.0m × 10.0m × 9ft (2.74m)</span>
+      <span class="pill-badge" style="color: var(--accent-orange);">Fixed Height: 9 ft = 2.7432 m</span>
+      <span id="solver-status-pill" class="pill-badge" style="color: var(--accent-green);">SOLVER: READY</span>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-sandbox">3D Room & Interactive Sandbox</button>
+    <button class="tab-btn" data-tab="tab-comparison">Strategy Benchmark & Statistical Tests</button>
+    <button class="tab-btn" data-tab="tab-optimization">Optimization & Sensitivity Lab</button>
+    <button class="tab-btn" data-tab="tab-theory">Mathematical Foundations & Theory</button>
+    <button class="tab-btn" data-tab="tab-export">Data Export & Reproducibility</button>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main>
+
+    <!-- Tab 1: 3D Interactive Sandbox -->
+    <div id="tab-sandbox" class="tab-content active">
+      <div class="sandbox-container">
+
+        <!-- 3D Viewport -->
+        <div class="viewport-panel">
+          <div id="threejs-canvas-container"></div>
+
+          <!-- Camera Preset Overlays -->
+          <div class="viewport-overlay">
+            <button class="viewport-btn view-btn" data-view="perspective">Perspective</button>
+            <button class="viewport-btn view-btn" data-view="top">Top View (X-Y)</button>
+            <button class="viewport-btn view-btn" data-view="front">Front View (X-Z)</button>
+            <button class="viewport-btn view-btn" data-view="side">Side View (Y-Z)</button>
+          </div>
+
+          <!-- Visual Legend -->
+          <div class="legend-overlay">
+            <div class="legend-item"><span class="legend-dot" style="background: #38bdf8;"></span> Anchor Nodes (Drag in 3D)</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #facc15;"></span> True Target Tag</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #ef4444;"></span> Estimated Position</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #ff0055; border-radius: 0; height: 3px;"></span> 3D Error Vector (||e||)</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #0ea5e9; border-radius: 0; height: 2px;"></span> Line-of-Sight Distance</div>
+          </div>
+        </div>
+
+        <!-- Sidebar Controls -->
+        <div class="controls-sidebar">
+
+          <!-- Section: Live Localization Metrics -->
+          <div class="sidebar-section">
+            <div class="section-header">Live 3D Estimation Metrics</div>
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">3D Position Error (||e||)</div>
+                <div id="live-err-3d" class="metric-value">0.000 m</div>
+                <div class="metric-sub">Euclidean distance error</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Horizontal Error (H)</div>
+                <div id="live-err-h" class="metric-value">0.000 m</div>
+                <div class="metric-sub">√(Δx² + Δy²)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Vertical Error (|Δz|)</div>
+                <div id="live-err-v" class="metric-value">0.000 m</div>
+                <div class="metric-sub">Height estimation error</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">GDOP / VDOP</div>
+                <div id="live-gdop" class="metric-value">0.00</div>
+                <div class="metric-sub">VDOP: <span id="live-vdop" style="color: var(--accent-cyan); font-weight: 600;">0.00</span> | Cond: <span id="live-cond">1.0</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Room Preset Selection -->
+          <div class="sidebar-section">
+            <div class="section-header">Room Dimensions & Geometry</div>
+            <div class="form-group">
+              <label for="room-select">Select Room Preset:</label>
+              <select id="room-select">
+                <option value="room_a">Room A: 10 m × 10 m × 9 ft (2.7432 m)</option>
+                <option value="room_b">Room B: 16 m × 11 m × 9 ft (2.7432 m)</option>
+                <option value="room_c">Room C: 17 m × 11 m × 9 ft (2.7432 m)</option>
+              </select>
+            </div>
+            <div style="font-size: 11px; color: var(--text-dim); margin-top: -6px;">
+              * Room height is strictly fixed at 9 feet (2.7432 m) across all presets.
+            </div>
+          </div>
+
+          <!-- Section: Anchor Configuration -->
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span>Anchor Node Placement</span>
+              <div class="btn-group">
+                <button id="add-anchor-btn" class="btn btn-secondary btn-sm">+ Add</button>
+                <button id="reset-anchors-btn" class="btn btn-secondary btn-sm">Reset</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="strategy-select">Placement Strategy:</label>
+              <select id="strategy-select">
+                <option value="corner_based">Corner-Based Placement</option>
+                <option value="wall_based">Wall-Based Placement</option>
+                <option value="vertically_distributed">Vertically Distributed Placement (Recommended)</option>
+                <option value="interior">Interior Placement</option>
+                <option value="random">Random Placement</option>
+                <option value="deliberate_coplanar">Deliberately Poor: Coplanar Ceiling (z=2.70m)</option>
+                <option value="deliberate_collinear">Deliberately Poor: Collinear Line</option>
+                <option value="deliberate_clustered">Deliberately Poor: Clustered in Corner</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="anchor-count-select">Number of Anchors (N ≥ 4):</label>
+              <select id="anchor-count-select">
+                <option value="4">4 Anchors (Minimal unconstrained 3D)</option>
+                <option value="5">5 Anchors</option>
+                <option value="6">6 Anchors (Recommended)</option>
+                <option value="7">7 Anchors</option>
+                <option value="8">8 Anchors (Full cuboid coverage)</option>
+                <option value="9">9 Anchors</option>
+                <option value="10">10 Anchors</option>
+              </select>
+            </div>
+
+            <div id="strategy-rationale-box" style="background: var(--bg-primary); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 12px;"></div>
+
+            <!-- Anchor Coordinate Table -->
+            <label>Exact Anchor Coordinates (metres):</label>
+            <div class="anchor-table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Node</th>
+                    <th>X (m)</th>
+                    <th>Y (m)</th>
+                    <th>Z (m)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="anchor-table-body"></tbody>
+              </table>
+            </div>
+            <div style="font-size: 11px; color: var(--text-dim);">
+              Tip: Drag anchor nodes directly in the 3D room viewport or edit numbers in the table.
+            </div>
+          </div>
+
+          <!-- Section: Target Coordinates -->
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span>Target Tag Position (m)</span>
+              <button id="random-target-btn" class="btn btn-secondary btn-sm">Randomize Tag</button>
+            </div>
+
+            <div class="form-group">
+              <label>Target X Coordinate:</label>
+              <div class="slider-row">
+                <input type="range" id="target-x-slider" min="0.1" max="10.0" step="0.1" value="5.0">
+                <span id="target-x-val" class="slider-val">5.00m</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Target Y Coordinate:</label>
+              <div class="slider-row">
+                <input type="range" id="target-y-slider" min="0.1" max="10.0" step="0.1" value="5.0">
+                <span id="target-y-val" class="slider-val">5.00m</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Target Z (Height) Coordinate:</label>
+              <div class="slider-row">
+                <input type="range" id="target-z-slider" min="0.1" max="2.74" step="0.05" value="1.2">
+                <span id="target-z-val" class="slider-val">1.20m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Measurement Noise & Seeds -->
+          <div class="sidebar-section">
+            <div class="section-header">Ranging Noise & Repeatability</div>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label style="margin: 0;">Gaussian Distance Noise (σ):</label>
+                <label style="margin: 0; font-size: 11px; color: var(--accent-cyan); display: flex; align-items: center; gap: 4px;">
+                  <input type="checkbox" id="noise-free-toggle"> Noise-Free (σ=0)
+                </label>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="noise-slider" min="0.0" max="1.0" step="0.01" value="0.05">
+                <span id="noise-val" class="slider-val">0.05 m</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="seed-input">Random Experiment Seed (Repeatability):</label>
+              <div style="display: flex; gap: 6px;">
+                <input type="number" id="seed-input" value="42" style="flex: 1;">
+                <button id="randomize-seed-btn" class="btn btn-secondary btn-sm">New Seed</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Batch Evaluation Trigger -->
+          <div class="sidebar-section">
+            <div class="section-header">Batch Experimentation</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div>
+                <label for="batch-targets-select">Targets Count:</label>
+                <select id="batch-targets-select">
+                  <option value="25">25 Targets</option>
+                  <option value="50" selected>50 Targets</option>
+                  <option value="100">100 Targets</option>
+                </select>
+              </div>
+              <div>
+                <label for="batch-sampling-select">Distribution:</label>
+                <select id="batch-sampling-select">
+                  <option value="stratified" selected>Stratified</option>
+                  <option value="grid">3D Grid</option>
+                  <option value="uniform">Uniform Random</option>
+                </select>
+              </div>
+            </div>
+            <button id="run-batch-btn" class="btn" style="width: 100%;">Run Evaluation</button>
+            <div id="batch-eval-status" style="margin-top: 8px; font-size: 11px; text-align: center; color: var(--accent-green); display: none; padding: 6px 8px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 4px;"></div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 2: Strategy Comparison Laboratory -->
+    <div id="tab-comparison" class="tab-content">
+      <div class="full-tab-container">
+        
+        <div class="card">
+          <div class="card-title">
+            <span>Fair Head-to-Head Anchor Placement Benchmark</span>
+            <button id="run-comparison-btn" class="btn">Compare All Placement Strategies</button>
+          </div>
+          <div class="card-subtitle">
+            Evaluates Corner-based, Wall-based, Vertically Distributed, Interior, Random, Deliberately Degenerate,
+            and Optimization-based strategies using identical target test positions, noise, and random seeds.
+          </div>
+
+          <!-- Benchmark Bar Chart -->
+          <div id="strategy-benchmark-chart" class="chart-container" style="margin-bottom: 20px;"></div>
+
+          <!-- Comparison Results Table -->
+          <div class="stats-table-wrapper" style="margin-bottom: 24px;">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th>RMSE (m)</th>
+                  <th>Mean Err</th>
+                  <th>Median Err</th>
+                  <th>95th %ile</th>
+                  <th>Mean GDOP</th>
+                  <th>Mean VDOP</th>
+                  <th>Failure %</th>
+                  <th>95% CI (RMSE)</th>
+                </tr>
+              </thead>
+              <tbody id="comparison-results-tbody">
+                <tr><td colspan="9" style="text-align: center; color: var(--text-dim);">Click 'Compare All Placement Strategies' above to run the benchmark.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paired Hypothesis Testing -->
+          <div class="card-title" style="font-size: 14px; margin-top: 10px;">
+            <span>Paired Statistical Hypothesis Testing</span>
+            <span id="baseline-strategy-name-badge" class="pill-badge">Top Baseline: Waiting...</span>
+          </div>
+          <div class="card-subtitle">
+            Non-parametric Wilcoxon signed-rank test and paired Student's t-test evaluated on identical test positions.
+          </div>
+          <div class="stats-table-wrapper">
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>Candidate Strategy</th>
+                  <th>Mean Difference (Δ)</th>
+                  <th>Wilcoxon p-value</th>
+                  <th>Paired t p-value</th>
+                  <th>Cohen's d</th>
+                  <th>Scientific Interpretation</th>
+                </tr>
+              </thead>
+              <tbody id="paired-tests-tbody">
+                <tr><td colspan="6" style="text-align: center; color: var(--text-dim);">Run the benchmark to inspect paired statistical tests.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Regional Performance & Error CDF -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div class="card">
+            <div class="card-title">Cumulative Error Distribution (CDF)</div>
+            <div class="card-subtitle">Empirical CDF of localization errors across sampled test targets.</div>
+            <div id="experiment-cdf-chart" class="chart-container" style="height: 320px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Regional Error Breakdown</div>
+            <div class="card-subtitle">Performance variation across spatial zones (interior vs perimeter walls vs corners).</div>
+            <div class="stats-table-wrapper" style="margin-top: 10px;">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>Spatial Zone</th>
+                    <th>Targets Count</th>
+                    <th>Mean Error</th>
+                    <th>RMSE</th>
+                  </tr>
+                </thead>
+                <tbody id="regional-breakdown-tbody">
+                  <tr><td colspan="4" style="text-align: center; color: var(--text-dim);">Run an evaluation in the Sandbox tab to populate regional metrics.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 20px;">
+              <div class="section-header">Batch Summary Metrics</div>
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-label">Batch RMSE</div>
+                  <div id="batch-rmse" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Mean Error</div>
+                  <div id="batch-mean-err" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Median Error</div>
+                  <div id="batch-median-err" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">95th Percentile</div>
+                  <div id="batch-p95-err" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Failure Rate</div>
+                  <div id="batch-fail-rate" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Mean GDOP / VDOP</div>
+                  <div class="metric-value"><span id="batch-mean-gdop">-</span> / <span id="batch-mean-vdop" style="color: var(--accent-cyan);">-</span></div>
+                </div>
+              </div>
+              <div style="font-size: 11px; color: var(--text-dim);">95% Bootstrap Confidence Interval: <span id="batch-ci-95" style="color: var(--accent-cyan); font-family: var(--font-mono);">-</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 3: Optimization & Sensitivity Lab -->
+    <div id="tab-optimization" class="tab-content">
+      <div class="full-tab-container">
+
+        <!-- Optimization Panel -->
+        <div class="card">
+          <div class="card-title">
+            <span>Mathematical Anchor Placement Optimization</span>
+            <button id="run-optimizer-btn" class="btn btn-success">Run Optimization Search</button>
+          </div>
+          <div class="card-subtitle">
+            Global search (Differential Evolution / PSO) minimizing mean GDOP across a 3D training grid.
+            Evaluated on independent validation points to prevent overfitting.
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; margin-bottom: 16px;">
+            <div class="form-group">
+              <label for="opt-algo-select">Optimization Algorithm:</label>
+              <select id="opt-algo-select">
+                <option value="differential_evolution">Differential Evolution (Global DE/best1bin)</option>
+                <option value="pso">Particle Swarm Optimization (PSO)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="opt-iters-select">Max Iterations:</label>
+              <select id="opt-iters-select">
+                <option value="20">20 Iterations (Fast)</option>
+                <option value="35" selected>35 Iterations (Balanced)</option>
+                <option value="50">50 Iterations (Thorough)</option>
+              </select>
+            </div>
+            <div style="display: flex; align-items: flex-end; justify-content: flex-end;">
+              <button id="apply-optimized-btn" class="btn btn-secondary" style="display: none;">Apply Coordinates to 3D Scene</button>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div id="optimizer-convergence-chart" class="chart-container" style="height: 300px;"></div>
+
+            <div style="display: flex; flex-direction: column; justify-content: space-around;">
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-label">Best GDOP Objective</div>
+                  <div id="opt-score-val" class="metric-value highlight-good">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Validation RMSE</div>
+                  <div id="opt-rmse-val" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Validation GDOP</div>
+                  <div id="opt-gdop-val" class="metric-value">-</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">Validation VDOP</div>
+                  <div id="opt-vdop-val" class="metric-value">-</div>
+                </div>
+              </div>
+
+              <div style="background: var(--bg-primary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 12px; color: #cbd5e1;">
+                <b style="color: var(--accent-green);">Why Differential Evolution?</b><br>
+                Anchor placement optimization operates in a multimodal, non-convex $3N$-dimensional space with strict boundary constraints.
+                Differential Evolution uses vector differences between population members, avoiding local coplanar traps that cripple vertical GDOP.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ablation & Sensitivity Side by Side -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          
+          <!-- Leave-One-Out Ablation -->
+          <div class="card">
+            <div class="card-title">
+              <span>Leave-One-Out Anchor Ablation</span>
+              <button id="run-ablation-btn" class="btn btn-secondary btn-sm">Run Ablation</button>
+            </div>
+            <div class="card-subtitle">Measures performance degradation when each individual anchor is removed ($N \to N-1$).</div>
+            <div class="stats-table-wrapper">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>Omitted Anchor</th>
+                    <th>Coords (x,y,z)</th>
+                    <th>New RMSE</th>
+                    <th>Δ RMSE</th>
+                    <th>New GDOP</th>
+                    <th>Impact</th>
+                  </tr>
+                </thead>
+                <tbody id="ablation-results-tbody">
+                  <tr><td colspan="6" style="text-align: center; color: var(--text-dim);">Click 'Run Ablation' to test anchor importance.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Coordinate Sensitivity -->
+          <div class="card">
+            <div class="card-title">
+              <span>Coordinate Perturbation Sensitivity</span>
+              <button id="run-sensitivity-btn" class="btn btn-secondary btn-sm">Run Sensitivity</button>
+            </div>
+            <div class="card-subtitle">Evaluates error gradients $\partial \text{RMSE}/\partial (x, y, z)$ under $\pm 0.10$ m perturbations.</div>
+            <div class="stats-table-wrapper">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>Anchor</th>
+                    <th>Coordinates</th>
+                    <th>∂RMSE/∂x</th>
+                    <th>∂RMSE/∂y</th>
+                    <th>∂RMSE/∂z</th>
+                  </tr>
+                </thead>
+                <tbody id="sensitivity-results-tbody">
+                  <tr><td colspan="5" style="text-align: center; color: var(--text-dim);">Click 'Run Sensitivity' to measure coordinate gradients.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 4: Mathematical Theory & Foundations -->
+    <div id="tab-theory" class="tab-content">
+      <div class="full-tab-container">
+        
+        <div class="card">
+          <div class="card-title">Mathematical Theory of 3D Range-Based Indoor Localization</div>
+          <div class="card-subtitle">A comprehensive, publication-grade guide to 3D trilateration, geometric conditioning, the Cramer-Rao bound, and anchor network synthesis.</div>
+
+          <!-- Section 1 -->
+          <div class="theory-section">
+            <h3>1. Principles of 3D Trilateration & Multilateration</h3>
+            <p>
+              In range-based indoor localization (such as Ultra-Wideband / UWB Time-of-Flight systems), fixed nodes known as <b>anchors</b> are permanently installed at known 3D spatial coordinates:
+              $$\mathbf{a}_i = \begin{bmatrix} x_i \\ y_i \\ z_i \end{bmatrix} \in \mathbb{R}^3, \quad i = 1, \dots, M$$
+              A mobile <b>target tag</b> resides at an unknown true 3D position $\mathbf{p} = [x, y, z]^T$.
+            </p>
+            <p>
+              Each range measurement $d_i$ defines a spherical constraint surface centered at anchor $\mathbf{a}_i$ with radius $d_i$:
+            </p>
+            <div class="math-block">
+              $$\|\mathbf{p} - \mathbf{a}_i\|^2 = (x - x_i)^2 + (y - y_i)^2 + (z - z_i)^2 = d_i^2, \quad i = 1, \dots, M$$
+            </div>
+            <p>Geometrically, the step-by-step reduction proceeds as follows:</p>
+            <ul>
+              <li><b>1 Anchor ($M = 1$):</b> A single distance confines the target tag to the 2D spherical surface of radius $d_1$ in $\mathbb{R}^3$ ($\infty$ possible locations).</li>
+              <li><b>2 Anchors ($M = 2$):</b> The intersection of two distinct spheres produces a <b>3D circle</b> residing in the radical plane orthogonal to the line connecting the two anchors ($\infty$ possible locations).</li>
+              <li><b>3 Anchors ($M = 3$):</b> The intersection of the circle with a third non-collinear sphere yields at most <b>two discrete points</b> in 3D space: one point above and one point below the anchor plane (mirror symmetry).</li>
+              <li><b>4 Anchors ($M = 4$):</b> A fourth anchor that is <i>non-coplanar</i> with the first three breaks the binary reflection symmetry, resolving the true 3D position unambiguously to a single point.</li>
+            </ul>
+          </div>
+
+          <!-- Section 2 -->
+          <div class="theory-section">
+            <h3>2. Why 4 Anchors Do Not Guarantee an Accurate or Stable Solution</h3>
+            <p>
+              Having four anchors is a mathematically necessary condition for unconstrained 3D range-based localization, but <b>it is by no means sufficient for stability or numerical accuracy</b>.
+              Under inevitable distance measurement noise $\epsilon_i \sim \mathcal{N}(0, \sigma^2)$, the geometric arrangement of the anchors determines how severely that noise is magnified into positional error.
+            </p>
+            <div class="callout-box warning">
+              <b style="color: var(--accent-orange);">Geometric Degeneracy Modes:</b>
+              <ul style="margin-top: 6px; padding-left: 18px;">
+                <li><b>Collinear Anchors:</b> If anchors lie along a straight line, rotational symmetry exists around that axis. The Jacobian matrix drops rank ($\operatorname{rank}(\mathbf{H}) \le 2$), rendering cross-axis localization physically impossible.</li>
+                <li><b>Coplanar Anchors:</b> If all anchors lie in a single plane, mirror reflection symmetry across the plane remains unresolvable. Small measurement errors cause the estimator to flip across the plane.</li>
+                <li><b>Near-Coplanar Geometry:</b> Even if anchors are not strictly coplanar, if their vertical height difference is small relative to room dimensions, the system is ill-conditioned: the condition number $\kappa(\mathbf{H}^T\mathbf{H}) \gg 10^3$, creating severe vertical instability.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Section 3 -->
+          <div class="theory-section">
+            <h3>3. The "Ceiling Trap": Mathematical Proof of Coplanar VDOP Singularities</h3>
+            <p>
+              In real-world commercial installations, installers frequently mount all anchors on the ceiling for aesthetic or cabling convenience.
+              In our simulated rooms (height fixed at $9\text{ ft} = 2.7432\text{ m}$), if all anchors share identical ceiling heights $z_i = 2.7432\text{ m}$, the unit line-of-sight direction vector from target $\mathbf{p}$ to anchor $\mathbf{a}_i$ is:
+            </p>
+            <div class="math-block">
+              $$\mathbf{u}_i = \frac{\mathbf{p} - \mathbf{a}_i}{\|\mathbf{p} - \mathbf{a}_i\|} = \begin{bmatrix} \frac{x - x_i}{d_i} \\ \frac{y - y_i}{d_i} \\ \frac{z - z_i}{d_i} \end{bmatrix}$$
+            </div>
+            <p>
+              When a target tag approaches the ceiling ($z \to 2.7432\text{ m}$), the vertical component $z - z_i \to 0$.
+              Consequently, the third column of the geometry Jacobian matrix $\mathbf{H}$ vanishes entirely:
+            </p>
+            <div class="math-block">
+              $$\mathbf{H} = \begin{bmatrix} u_{1,x} & u_{1,y} & \epsilon_1 \\ u_{2,x} & u_{2,y} & \epsilon_2 \\ \vdots & \vdots & \vdots \\ u_{M,x} & u_{M,y} & \epsilon_M \end{bmatrix} \xrightarrow{z \to z_{ceiling}} \begin{bmatrix} u_{1,x} & u_{1,y} & 0 \\ u_{2,x} & u_{2,y} & 0 \\ \vdots & \vdots & \vdots \\ u_{M,x} & u_{M,y} & 0 \end{bmatrix}$$
+            </div>
+            <p>
+              As a direct result, the normal matrix $\mathbf{H}^T\mathbf{H}$ becomes singular:
+              $$\det(\mathbf{H}^T\mathbf{H}) \to 0, \quad \operatorname{cond}(\mathbf{H}^T\mathbf{H}) \to \infty$$
+              The Vertical Dilution of Precision explodes asymptotically:
+            </p>
+            <div class="math-block">
+              $$\text{VDOP} = \sqrt{\left[ (\mathbf{H}^T\mathbf{H})^{-1} \right]_{zz}} \to \infty$$
+            </div>
+            <div class="callout-box success">
+              <b style="color: var(--accent-green);">Key Architectural Rule:</b>
+              To ensure reliable 3D localization indoors, anchors <b>must be vertically staggered</b> across the full height volume (e.g. alternating between low elevation $z \approx 0.30\text{ m}$ and high elevation $z \approx 2.50\text{ m}$).
+            </div>
+          </div>
+
+          <!-- Section 4 -->
+          <div class="theory-section">
+            <h3>4. Cramer-Rao Lower Bound (CRLB) & Dilution of Precision (GDOP)</h3>
+            <p>
+              Linearizing the nonlinear distance equations around the true position $\mathbf{p}$ yields the geometry Jacobian matrix:
+            </p>
+            <div class="math-block">
+              $$\mathbf{H} = \begin{bmatrix} \frac{(\mathbf{p} - \mathbf{a}_1)^T}{\|\mathbf{p} - \mathbf{a}_1\|} \\ \vdots \\ \frac{(\mathbf{p} - \mathbf{a}_M)^T}{\|\mathbf{p} - \mathbf{a}_M\|} \end{bmatrix} \in \mathbb{R}^{M \times 3}$$
+            </div>
+            <p>
+              Under independent zero-mean Gaussian measurement noise $\epsilon_i \sim \mathcal{N}(0, \sigma^2)$, the Fisher Information Matrix (FIM) is:
+            </p>
+            <div class="math-block">
+              $$\mathbf{F} = \frac{1}{\sigma^2} \mathbf{H}^T \mathbf{H} \in \mathbb{R}^{3 \times 3}$$
+            </div>
+            <p>
+              By the Cramer-Rao theorem, the covariance matrix of any unbiased estimator $\hat{\mathbf{p}}$ is bounded below by the inverse Fisher Information Matrix:
+            </p>
+            <div class="math-block">
+              $$\operatorname{Cov}(\hat{\mathbf{p}}) \ge \mathbf{F}^{-1} = \sigma^2 (\mathbf{H}^T \mathbf{H})^{-1} \equiv \sigma^2 \mathbf{Q}$$
+            </div>
+            <p>
+              The Dilution of Precision (DOP) metrics isolate the purely geometric amplification factor from the sensor noise variance:
+            </p>
+            <div class="math-block">
+              $$\begin{aligned}
+              \text{GDOP} &= \sqrt{\operatorname{Tr}(\mathbf{Q})} = \sqrt{Q_{xx} + Q_{yy} + Q_{zz}} \quad &&(\text{Geometric Dilution of Precision}) \\
+              \text{HDOP} &= \sqrt{Q_{xx} + Q_{yy}} \quad &&(\text{Horizontal Dilution of Precision}) \\
+              \text{VDOP} &= \sqrt{Q_{zz}} \quad &&(\text{Vertical Dilution of Precision})
+              \end{aligned}$$
+            </div>
+            <p>
+              The expected root-mean-square localization error satisfies:
+              $$\operatorname{RMSE} \ge \sigma \times \text{GDOP}$$
+            </p>
+          </div>
+
+          <!-- Section 5 -->
+          <div class="theory-section">
+            <h3>5. Nonlinear Least Squares (NLS) Objective & Solver Pipeline</h3>
+            <p>
+              Given noisy measured distances $\tilde{d}_i = \|\mathbf{p} - \mathbf{a}_i\| + \epsilon_i$, we formulate position estimation as a constrained nonlinear optimization problem:
+            </p>
+            <div class="math-block">
+              $$\hat{\mathbf{p}} = \arg\min_{\mathbf{p} \in \Omega} S(\mathbf{p}) = \arg\min_{\mathbf{p} \in \Omega} \sum_{i=1}^M \left( \|\mathbf{p} - \mathbf{a}_i\| - \tilde{d}_i \right)^2$$
+            </div>
+            <p>
+              where $\Omega = [0, L_x] \times [0, L_y] \times [0, L_z]$ defines the strict physical room boundary box.
+            </p>
+            <p>Our robust two-stage solver executes:</p>
+            <ol style="padding-left: 20px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+              <li>
+                <b>Linear Least Squares (LLS) Algebraic Initialization:</b><br>
+                Subtracting the squared sphere equation of anchor 1 from anchor $i$ ($i=2,\dots,M$) cancels out the quadratic terms $x^2 + y^2 + z^2$:
+                $$2(\mathbf{a}_i - \mathbf{a}_1)^T \mathbf{p} = (\tilde{d}_1^2 - \tilde{d}_i^2) + (\|\mathbf{a}_i\|^2 - \|\mathbf{a}_1\|^2)$$
+                Solving the resulting linear system $\mathbf{A}\mathbf{p} = \mathbf{b}$ via Moore-Penrose pseudo-inverse yields a closed-form initial guess $\hat{\mathbf{p}}_0 = (\mathbf{A}^T\mathbf{A})^{-1}\mathbf{A}^T\mathbf{b}$.
+              </li>
+              <li style="margin-top: 8px;">
+                <b>Bounded Trust-Region Reflective (TRF) Refinement:</b><br>
+                Starting from $\hat{\mathbf{p}}_0$, the solver applies Levenberg-Marquardt damping with Trust Region Reflection against the room boundary constraints $\Omega$, ensuring the estimate never diverges into physically impossible coordinates.
+              </li>
+            </ol>
+          </div>
+
+          <!-- Section 6 -->
+          <div class="theory-section">
+            <h3>6. Anchor Placement Optimization via Differential Evolution</h3>
+            <p>
+              Finding the optimal anchor coordinates $\{\mathbf{a}_1, \dots, \mathbf{a}_M\}$ is formulated as minimizing the mean GDOP across a representative 3D validation grid $\mathcal{T}$:
+            </p>
+            <div class="math-block">
+              $$\min_{\{\mathbf{a}_1, \dots, \mathbf{a}_M\} \in \Omega^M} \mathcal{J}(\mathbf{a}_{1:M}) = \frac{1}{|\mathcal{T}|} \sum_{\mathbf{p}_k \in \mathcal{T}} \text{GDOP}(\mathbf{p}_k, \{\mathbf{a}_1, \dots, \mathbf{a}_M\})$$
+            </div>
+            <div class="callout-box">
+              <b style="color: var(--accent-cyan);">Why Differential Evolution?</b><br>
+              The objective landscape $\mathcal{J}$ in $3M$-dimensional space is non-convex, non-linear, and exhibits deep local coplanar minima where gradient-based methods get trapped.
+              <b>Differential Evolution (DE/best1bin)</b> uses vector differences of randomly paired population vectors to perform global exploration across the bounded continuous volume, consistently finding globally superior staggered geometries.
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 5: Data Export & Reproducibility -->
+    <div id="tab-export" class="tab-content">
+      <div class="full-tab-container">
+
+        <div class="card">
+          <div class="card-title">Scientific Export & Excel Spreadsheet Workspace</div>
+          <div class="card-subtitle">
+            Inspect, filter, and export complete simulation data directly in an interactive spreadsheet grid or download native Microsoft Excel (.xlsx), CSV, and JSON files.
+          </div>
+
+          <!-- Excel Interactive Workspace -->
+          <div class="excel-workspace">
+            
+            <!-- Excel Toolbar -->
+            <div class="excel-toolbar">
+              <div class="excel-toolbar-left">
+                <span class="excel-logo-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                  EXCEL DATA WORKBOOK
+                </span>
+                <div class="excel-sheet-tabs">
+                  <button id="sheet-tab-samples" class="excel-tab-btn active" data-sheet="samples">📊 Target Samples Sheet</button>
+                  <button id="sheet-tab-summary" class="excel-tab-btn" data-sheet="summary">📑 Strategy Benchmark Summary Sheet</button>
+                </div>
+              </div>
+
+              <div class="excel-toolbar-right">
+                <input type="text" id="excel-search-box" class="excel-search-box" placeholder="🔍 Search cells or filter rows...">
+                <button id="btn-export-active-xlsx" class="excel-action-btn" title="Download currently displayed sheet as Excel file">📥 Download Active Sheet (.xlsx)</button>
+                <button id="btn-export-all-xlsx" class="excel-action-btn" title="Download workbook containing both sheets">📚 Download Full Workbook (.xlsx)</button>
+                <button id="btn-export-csv" class="excel-action-btn secondary" title="Download current sheet as standard CSV">📄 Export CSV</button>
+                <button id="btn-export-json" class="excel-action-btn secondary" title="Download full experiment state tree as JSON">📋 Export JSON</button>
+                <button id="btn-refresh-excel" class="excel-action-btn secondary" style="color: var(--accent-cyan);" title="Run evaluation to refresh data">⚡ Generate / Refresh Data</button>
+              </div>
+            </div>
+
+            <!-- Excel Grid Container -->
+            <div class="excel-grid-container">
+              <div class="excel-grid-header-bar">
+                <span id="excel-sheet-label" style="font-weight: 600; color: var(--accent-cyan);">Sheet: Target Samples Log (3D Coordinates, Predictions, & Errors)</span>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                  <span id="excel-row-count" class="pill-badge">0 rows</span>
+                  <span class="pill-badge" style="color: #86efac; border-color: #1e5e34;">FORMAT: EXCEL .XLSX</span>
+                </div>
+              </div>
+
+              <div class="excel-table-scroll">
+                <table id="excel-data-table" class="excel-table">
+                  <thead id="excel-table-head">
+                    <!-- Populated dynamically via app.js -->
+                  </thead>
+                  <tbody id="excel-table-body">
+                    <tr><td colspan="15" style="text-align: center; padding: 40px; color: var(--text-dim);">Loading live simulation spreadsheet...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Scientific Reproducibility Card -->
+          <div style="margin-top: 24px; padding: 16px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+            <div class="section-header">Exact Experiment Replication & Scientific Provenance</div>
+            <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
+              Every simulation run generates a deterministic, bit-for-bit reproducible record.
+              All random numbers used in target sampling, Gaussian distance perturbation $\epsilon \sim \mathcal{N}(0, \sigma^2)$, and optimizer population seeding derive from pseudo-random number streams configured by your integer seed.
+            </p>
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Room Preset</div>
+                <div id="export-rep-room" class="metric-value" style="font-size: 14px;">Room A (10m × 10m)</div>
+                <div class="metric-sub">Fixed height: 9.0 ft (2.7432 m)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Active Strategy</div>
+                <div id="export-rep-strat" class="metric-value" style="font-size: 14px;">Corner-based</div>
+                <div class="metric-sub">Current anchor configuration</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Anchor Count ($N$)</div>
+                <div id="export-rep-anchors" class="metric-value" style="font-size: 14px;">8 anchors</div>
+                <div class="metric-sub">Bounded in volume $\Omega$</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Noise Level ($\sigma$)</div>
+                <div id="export-rep-noise" class="metric-value" style="font-size: 14px;">0.10 m</div>
+                <div class="metric-sub">Zero-mean Gaussian std dev</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Random Seed</div>
+                <div id="export-rep-seed" class="metric-value" style="font-size: 14px;">42</div>
+                <div class="metric-sub">Deterministic RNG stream</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Reproducibility Guarantee</div>
+                <div class="metric-value" style="font-size: 14px; color: var(--accent-green);">100% Deterministic</div>
+                <div class="metric-sub">Identical seeds yield identical errors</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Application Controller Script -->
+  <script src="three-scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
