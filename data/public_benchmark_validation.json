@@ -1,0 +1,26 @@
+{
+  "dataset": "AUVSL/UWB-Localization (GitHub: complex_out.csv)",
+  "n_anchors": 4,
+  "n_frames": 1324,
+  "measured_range_sigma_m": 0.1871,
+  "public_dataset": {
+    "mean_3d_m": 0.8287,
+    "rmse_3d_m": 0.869,
+    "p95_3d_m": 1.1978,
+    "mean_xy_m": 0.1561,
+    "rmse_xy_m": 0.1822,
+    "mean_z_m": 0.8022,
+    "rmse_z_m": 0.8496,
+    "mean_gdop": 52.601,
+    "mean_vdop": 52.35
+  },
+  "our_simulator_matched": {
+    "mean_3d_m": 0.4744,
+    "rmse_3d_m": 0.583,
+    "p95_3d_m": 1.114,
+    "mean_xy_m": 0.1798,
+    "rmse_xy_m": 0.211,
+    "mean_z_m": 0.4035,
+    "rmse_z_m": 0.5435
+  }
+}
