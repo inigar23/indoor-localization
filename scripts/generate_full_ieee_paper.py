@@ -331,17 +331,84 @@ def build_paper():
         "transceivers [1], [2], [5], [6]. Prior empirical benchmarks in small rooms (~7x5 m, 2.2 m ceiling) report 2D "
         "horizontal RMSE of 0.10-0.15 m and 3D RMSE of 0.20-0.30 m using Time-of-Arrival (ToA) trilateration [1], [5]. "
         "In medium halls (~15x13 m, 3.0 m ceiling), horizontal RMSE reaches 0.15-0.20 m while 3D RMSE degrades to "
-        "0.30-0.45 m due to multipath and vertical geometric dilution [4], [6]. In coplanar base-station testbeds "
-        "(e.g., uniform ceiling or mine-roof height), 3D RMSE degrades further to 0.40-0.60 m [4]."
+        "0.30-0.45 m due to multipath and vertical geometric dilution [4], [6]. Zhou et al. [4] specifically analyzed "
+        "coplanar UWB base-station deployments where ceiling-height constraints cause poor Z-axis convergence and 3D "
+        "RMSE degradation to 0.40-0.60 m."
     )
     add_para(
-        "Public open-source datasets, including the Indoor UWB Positioning and Position Tracking Data Set by Bregar [2] "
-        "(9 DW1000 transceivers across 4 indoor environments) and the AUVSL Jackal Decawave MDEK1001 UWB Localization "
-        "dataset on GitHub [3], provide raw Time-of-Flight ranging logs alongside ground-truth trajectories. These benchmarks "
-        "consistently confirm that raw DW1000 ranging exhibits a Gaussian noise floor of sigma = 0.05-0.19 m under "
-        "LOS/mixed conditions [2], [3], and that coplanar anchor layouts suffer disproportionately along the Z-axis unless "
-        "anchor elevations are staggered or fused with barometric/IMU sensors [4], [6]."
+        "To mitigate vertical degradation under flat ceiling geometries, recent 2023-2024 studies explore multi-sensor "
+        "fusion. Si et al. [11] proposed a hybrid UWB-barometer altimetry framework using constrained iterative least "
+        "squares to suppress barometric drift and coplanarity errors. Similarly, Le et al. [12] combined UWB ranging "
+        "with dual barometric pressure sensors and an optimized Kalman filter, achieving +-0.05 m vertical accuracy at "
+        "the cost of additional wearable hardware. In parallel, for Non-Line-of-Sight (NLOS) mitigation, Majeed et al. [13] "
+        "demonstrated that hyperparameter-tuned XGBoost [9] outperforms SVM and MLP in classifying multi-class UWB NLOS "
+        "channels on DW1000 waveforms."
     )
+    add_para(
+        "Public open-source datasets, including the multi-environment DW1000 dataset by Bregar [2] (9 transceivers across "
+        "4 indoor environments) and the AUVSL Jackal Decawave MDEK1001 UWB Localization dataset on GitHub [3], provide "
+        "raw Time-of-Flight ranging logs alongside ground-truth trajectories. These benchmarks confirm that raw DW1000 "
+        "ranging exhibits a noise floor of sigma = 0.05-0.19 m [2], [3]. However, as summarized in the comparative matrix "
+        "below, few existing studies combine pure geometric anchor topology benchmarking (without extra barometer hardware), "
+        "non-parametric Wilcoxon significance testing [8], and direct validation against public GitHub UWB datasets [3]."
+    )
+
+    # Literature Survey Comparison Table
+    lit_headers = ["Study (Year)", "Method / Hardware", "Ceiling / Z-Axis Handling", "Validation & Stats", "Gap Addressed by This Work"]
+    lit_rows = [
+        ["Delamare et al. (2020) [5]", "DW1000 2D/3D TWR", "Uniform static/dynamic testbed", "Motion-capture ground truth", "No systematic anchor topology vs. VDOP comparison"],
+        ["Zhou et al. (2022) [4]", "Coplanar UWB 3D ILS", "Analyzes coplanar ceiling constraint", "Custom indoor/mine testbed", "Does not test DE vs. staggered corners statistically"],
+        ["Grasso et al. (2022) [6]", "UWB-TDoA Calibration", "Standard multi-anchor layout", "Experimental TDoA setup", "Lacks Wilcoxon paired testing across topologies"],
+        ["Bregar (2023) [2]", "DW1000 Dataset (9 nodes)", "4 real indoor environments", "Open Zenodo dataset", "Provides data; does not optimize anchor geometry"],
+        ["Si et al. (2023) [11]", "UWB + Barometer ILS", "Barometer stabilizes Z-axis", "Hybrid indoor altimetry", "Requires extra barometer sensor hardware on tag"],
+        ["Le et al. (2024) [12]", "UWB + Dual Barometer KF", "Achieves +-0.05 m Z accuracy", "Dual-BMP sensor fusion", "Increases tag hardware cost and complexity"],
+        ["Majeed et al. (2024) [13]", "XGBoost NLOS Classifier", "CIR-based NLOS identification", "ML classification metrics", "Focuses on classification, not 3D anchor geometry"],
+        ["This Work (2026) [10]", "LLS+TRF + DE + WebGL Lab", "Staggered Z (0.35-2.55 m) vs. Ceiling Trap", "Wilcoxon (p=0.1221) + AUVSL GitHub [3]", "Pure-UWB geometry rules + public dataset proof"],
+    ]
+    lit_tp = doc.add_paragraph()
+    lit_tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    lit_tp.paragraph_format.space_before = Pt(6)
+    lit_tp.paragraph_format.space_after = Pt(3)
+    lit_tp.paragraph_format.keep_with_next = True
+    lit_tr = lit_tp.add_run("LITERATURE SURVEY COMPARISON MATRIX (2020-2026)")
+    lit_tr.font.name = "Times New Roman"
+    lit_tr.font.size = Pt(9.5)
+    lit_tr.font.bold = True
+    lit_tr.font.color.rgb = BLACK
+
+    lit_table = doc.add_table(rows=1 + len(lit_rows), cols=len(lit_headers))
+    lit_table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_ieee_table_borders(lit_table)
+    for i, h in enumerate(lit_headers):
+        lit_table.rows[0].cells[i].text = ""
+        set_cell_background(lit_table.rows[0].cells[i], "F3F4F6")
+        p = lit_table.rows[0].cells[i].paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.space_before = Pt(2)
+        p.paragraph_format.space_after = Pt(2)
+        r = p.add_run(h)
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(7.8)
+        r.font.bold = True
+        r.font.color.rgb = BLACK
+    for r_idx, row in enumerate(lit_rows):
+        for c_idx, val in enumerate(row):
+            lit_table.rows[r_idx + 1].cells[c_idx].text = ""
+            p = lit_table.rows[r_idx + 1].cells[c_idx].paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            p.paragraph_format.space_before = Pt(1.5)
+            p.paragraph_format.space_after = Pt(1.5)
+            r = p.add_run(val)
+            r.font.name = "Times New Roman"
+            r.font.size = Pt(7.5)
+            r.font.color.rgb = BLACK
+
+    md_lines.append("\n#### Literature Survey Comparison Matrix (2020-2026)\n")
+    md_lines.append("| " + " | ".join(lit_headers) + " |")
+    md_lines.append("| " + " | ".join([":---"] * len(lit_headers)) + " |")
+    for row in lit_rows:
+        md_lines.append("| " + " | ".join(row) + " |")
+    md_lines.append("")
 
     # =========================================================================
     # III. METHODOLOGY (WITH RELATED WORKS UNDER METHODOLOGY)
@@ -773,6 +840,9 @@ def build_paper():
         '[8] F. Wilcoxon, "Individual Comparisons by Ranking Methods," Biometrics Bulletin, vol. 1, no. 6, pp. 80-83, Dec. 1945, doi: 10.2307/3001968.',
         '[9] T. Chen and C. Guestrin, "XGBoost: A Scalable Tree Boosting System," in Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining (KDD), 2016, pp. 785-794, doi: 10.1145/2939672.2939785.',
         '[10] R. V. S., "3D Indoor Localization & Anchor Placement Simulation Laboratory," GitHub Repository. Available: https://github.com/inigar23/indoor-localization',
+        '[11] M. Si, Y. Wang, N. Zhou, C. Seow, and H. Siljak, "A Hybrid Indoor Altimetry Based on Barometer and UWB," MDPI Sensors, vol. 23, no. 9, Art. no. 4180, May 2023, doi: 10.3390/s23094180.',
+        '[12] B. Le et al., "An Enhanced Indoor Three-Dimensional Localization System with Sensor Fusion Based on Ultra-Wideband Ranging and Dual Barometer Altimetry," MDPI Sensors, vol. 24, no. 11, Art. no. 3341, May 2024, doi: 10.3390/s24113341.',
+        '[13] A. F. Majeed, R. Arsat, M. A. Baharudin, N. M. A. Latiff, and A. Albaidhani, "XGBoost Based Multiclass NLOS Channels Identification in UWB Indoor Positioning System," Computer Systems Science and Engineering, 2024, doi: 10.32604/csse.2024.058741.',
     ]
     for ref in refs:
         p = doc.add_paragraph()
@@ -790,13 +860,18 @@ def build_paper():
 
     doc.save(str(OUT_DOCX))
     for dst in (DESKTOP_DOCX, DOWNLOADS_DOCX):
-        try:
-            shutil.copy2(OUT_DOCX, dst)
-            print(f"Copied to: {dst}")
-        except PermissionError:
-            alt = dst.with_name(dst.stem + "_Cited" + dst.suffix)
-            shutil.copy2(OUT_DOCX, alt)
-            print(f"Target locked in Word; copied instead to: {alt}")
+        copied = False
+        for suffix in ("", "_Updated", "_Final", "_v2"):
+            candidate = dst if not suffix else dst.with_name(dst.stem + suffix + dst.suffix)
+            try:
+                shutil.copy2(OUT_DOCX, candidate)
+                print(f"Copied to: {candidate}")
+                copied = True
+                break
+            except PermissionError:
+                continue
+        if not copied:
+            print(f"Skipped copying to {dst} (locked in Word)")
 
     with open(OUT_MD, "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines))
