@@ -352,11 +352,11 @@ Future Research Phase: Because real-world facilities contain concrete pillars an
 
 [3] AUVSL (Autonomous Unmanned Vehicle Systems Lab), "Jackal Ad-Hoc Ultra-Wideband Localization (Decawave MDEK1001 UWB Dataset: csv/complex_out.csv)," GitHub Repository. Available: https://github.com/AUVSL/UWB-Localization
 
-[4] "An Indoor UWB 3D Positioning Method for Coplanar Base Stations," MDPI Sensors, vol. 22, no. 24, Art. no. 9634, Dec. 2022, doi: 10.3390/s22249634.
+[4] N. Zhou, M. Si, D. Li, C. K. Seow, and J. Mi, "An Indoor UWB 3D Positioning Method for Coplanar Base Stations," MDPI Sensors, vol. 22, no. 24, Art. no. 9634, Dec. 2022, doi: 10.3390/s22249634.
 
-[5] "Static and Dynamic Evaluation of an UWB Localization System for Industrial Applications," MDPI Sci, vol. 2, no. 2, Art. no. 23, Apr. 2020, doi: 10.3390/sci2020023.
+[5] M. Delamare, R. Boutteau, X. Savatier, and N. Iriart, "Static and Dynamic Evaluation of an UWB Localization System for Industrial Applications," MDPI Sci, vol. 2, no. 2, Art. no. 23, Apr. 2020, doi: 10.3390/sci2020023.
 
-[6] "Analysis and Accuracy Improvement of UWB-TDoA-Based Indoor Positioning System," MDPI Sensors, vol. 22, no. 23, Art. no. 9363, Nov. 2022, doi: 10.3390/s22239363.
+[6] P. Grasso, M. S. Innocente, J. J. Tai, O. Haas, and A. M. Dizqah, "Analysis and Accuracy Improvement of UWB-TDoA-Based Indoor Positioning System," MDPI Sensors, vol. 22, no. 23, Art. no. 9136, Nov. 2022, doi: 10.3390/s22239136.
 
 [7] R. Storn and K. Price, "Differential Evolution - A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces," Journal of Global Optimization, vol. 11, no. 4, pp. 341-359, 1997, doi: 10.1023/A:1008202821328.
 
