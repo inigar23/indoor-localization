@@ -7,27 +7,27 @@
 
 ## ABSTRACT
 
-Three-dimensional (3D) Ultra-Wideband (UWB) indoor localization systems frequently suffer from severe vertical axis degradation in standard commercial and residential buildings where ceiling heights are physically constrained (H <= 2.7432 m / 9 ft). In this work, we present a reproducible 3D range-based multilateration simulation laboratory and evaluate nine anchor placement topologies across three architectural footprints (10x10 m, 16x11 m, and 17x11 m) using a two-stage bounded Nonlinear Least Squares (NLS) solver initialized via Linear Least Squares (LLS). To prove the physical legitimacy of our simulator, we validate our estimator directly against 1,324 frames from a publicly available Decawave MDEK1001 UWB dataset on GitHub (AUVSL/UWB-Localization), achieving a matched horizontal error of 0.156 m (dataset) vs. 0.180 m (simulator) while empirically reproducing the coplanar Vertical Dilution of Precision (VDOP = 52.35) collapse. Paired Wilcoxon signed-rank tests (p = 0.1221, Cohen's d = -0.20) demonstrate that in open Line-of-Sight (LOS) environments, global Differential Evolution (DE) optimization is statistically indistinguishable from vertically staggered corner placement (RMSE = 0.075 m). Conversely, mounting all anchors flush on the ceiling triggers a 500% vertical error explosion. These findings motivate our next-phase Physics-Guided XGBoost residual corrector for Non-Line-of-Sight (NLOS) obstructed indoor spaces.
+Three-dimensional (3D) Ultra-Wideband (UWB) indoor localization systems frequently suffer from severe vertical axis degradation in standard commercial and residential buildings where ceiling heights are physically constrained (H <= 2.7432 m / 9 ft) [1], [4]. In this work, we present a reproducible 3D range-based multilateration simulation laboratory [10] and evaluate nine anchor placement topologies across three architectural footprints (10x10 m, 16x11 m, and 17x11 m) using a two-stage bounded Nonlinear Least Squares (NLS) solver initialized via Linear Least Squares (LLS). To prove the physical legitimacy of our simulator, we validate our estimator directly against 1,324 frames from a publicly available Decawave MDEK1001 UWB dataset on GitHub (AUVSL/UWB-Localization) [3], achieving a matched horizontal error of 0.156 m (dataset) vs. 0.180 m (simulator) while empirically reproducing the coplanar Vertical Dilution of Precision (VDOP = 52.35) collapse. Paired Wilcoxon signed-rank tests [8] (p = 0.1221, Cohen's d = -0.20) demonstrate that in open Line-of-Sight (LOS) environments, global Differential Evolution (DE) optimization [7] is statistically indistinguishable from vertically staggered corner placement (RMSE = 0.075 m). Conversely, mounting all anchors flush on the ceiling triggers a 500% vertical error explosion. These findings motivate our next-phase Physics-Guided XGBoost [9] residual corrector for Non-Line-of-Sight (NLOS) obstructed indoor spaces.
 
 
 ---
 
 ## I. INTRODUCTION
 
-Accurate 3D indoor positioning is a foundational requirement for autonomous mobile robotics, smart warehouse logistics, asset tracking, and emergency personnel navigation where Global Navigation Satellite Systems (GNSS) are attenuated or unavailable. Among radio-frequency technologies, Ultra-Wideband (UWB, IEEE 802.15.4a/z) Two-Way Ranging (TWR) offers decimeter-level Time-of-Flight (ToF) ranging precision (5-15 cm) with high multipath immunity.
+Accurate 3D indoor positioning is a foundational requirement for autonomous mobile robotics, smart warehouse logistics, asset tracking, and emergency personnel navigation where Global Navigation Satellite Systems (GNSS) are attenuated or unavailable [1]. Among radio-frequency technologies, Ultra-Wideband (UWB, IEEE 802.15.4a/z) Two-Way Ranging (TWR) offers decimeter-level Time-of-Flight (ToF) ranging precision (5-15 cm) with high multipath immunity [1], [5].
 
-However, transitioning from 2D planar localization (x, y) to full 3D localization (x, y, z) introduces a critical geometric bottleneck: indoor architectural ceilings are typically low (9 ft = 2.7432 m) compared to horizontal room spans (10-17 m). When facility installers mount all UWB anchors flush on the ceiling plane for convenience, the vertical geometric aperture collapses. Although horizontal accuracy remains sub-decimeter, vertical estimation error explodes—a phenomenon termed the Coplanar Ceiling Trap. Furthermore, theoretical optimization studies often assume obstruction-free rooms or place anchors at floating mid-air coordinates that cannot be cabled in real buildings.
+However, transitioning from 2D planar localization (x, y) to full 3D localization (x, y, z) introduces a critical geometric bottleneck: indoor architectural ceilings are typically low (9 ft = 2.7432 m) compared to horizontal room spans (10-17 m). When facility installers mount all UWB anchors flush on the ceiling plane for convenience, the vertical geometric aperture collapses [4]. Although horizontal accuracy remains sub-decimeter, vertical estimation error explodes—a phenomenon termed the Coplanar Ceiling Trap. Furthermore, theoretical optimization studies often assume obstruction-free rooms or place anchors at floating mid-air coordinates that cannot be cabled in real buildings.
 
-This paper addresses three core research questions: (1) How severely do anchor topology and vertical height staggering affect 3D accuracy compared to simply adding more anchors? (2) Does global metaheuristic optimization (Differential Evolution) provide a statistically significant improvement over practical corner placement in open LOS rooms? (3) Can our custom 3D web simulation laboratory be legitimately verified against real-world public UWB datasets and published hardware benchmarks?
+This paper addresses three core research questions: (1) How severely do anchor topology and vertical height staggering affect 3D accuracy compared to simply adding more anchors? (2) Does global metaheuristic optimization (Differential Evolution [7]) provide a statistically significant improvement over practical corner placement in open LOS rooms? (3) Can our custom 3D web simulation laboratory [10] be legitimately verified against real-world public UWB datasets [2], [3] and published hardware benchmarks [4]-[6]?
 
 
 ---
 
 ## II. LITERATURE SURVEY
 
-Extensive literature has investigated range-based indoor localization using Decawave DW1000/DWM1000 UWB transceivers. Prior empirical benchmarks in small rooms (~7x5 m, 2.2 m ceiling) report 2D horizontal RMSE of 0.10-0.15 m and 3D RMSE of 0.20-0.30 m using Time-of-Arrival (ToA) trilateration. In medium halls (~15x13 m, 3.0 m ceiling), horizontal RMSE reaches 0.15-0.20 m while 3D RMSE degrades to 0.30-0.45 m due to multipath and vertical geometric dilution. In larger uniform-height testbeds (12x12 m, 2.0 m uniform anchor height), 3D RMSE degrades further to 0.40-0.60 m.
+Extensive literature has investigated range-based indoor localization using Decawave DW1000/DWM1000 UWB transceivers [1], [2], [5], [6]. Prior empirical benchmarks in small rooms (~7x5 m, 2.2 m ceiling) report 2D horizontal RMSE of 0.10-0.15 m and 3D RMSE of 0.20-0.30 m using Time-of-Arrival (ToA) trilateration [1], [5]. In medium halls (~15x13 m, 3.0 m ceiling), horizontal RMSE reaches 0.15-0.20 m while 3D RMSE degrades to 0.30-0.45 m due to multipath and vertical geometric dilution [4], [6]. In coplanar base-station testbeds (e.g., uniform ceiling or mine-roof height), 3D RMSE degrades further to 0.40-0.60 m [4].
 
-Public open-source datasets, including the Ghent University eWINE UWB LOS/NLOS dataset (Klemen Bregar et al.) and the AUVSL Jackal Decawave MDEK1001 UWB Localization dataset on GitHub, provide raw Time-of-Flight ranging logs alongside ground-truth trajectories. These benchmarks consistently confirm that raw DW1000 ranging exhibits a Gaussian noise floor of sigma = 0.05-0.19 m under LOS/mixed conditions, and that coplanar anchor layouts suffer disproportionately along the Z-axis unless anchor elevations are staggered or fused with barometric/IMU sensors.
+Public open-source datasets, including the Indoor UWB Positioning and Position Tracking Data Set by Bregar [2] (9 DW1000 transceivers across 4 indoor environments) and the AUVSL Jackal Decawave MDEK1001 UWB Localization dataset on GitHub [3], provide raw Time-of-Flight ranging logs alongside ground-truth trajectories. These benchmarks consistently confirm that raw DW1000 ranging exhibits a Gaussian noise floor of sigma = 0.05-0.19 m under LOS/mixed conditions [2], [3], and that coplanar anchor layouts suffer disproportionately along the Z-axis unless anchor elevations are staggered or fused with barometric/IMU sensors [4], [6].
 
 
 ---
@@ -37,24 +37,24 @@ Public open-source datasets, including the Ghent University eWINE UWB LOS/NLOS d
 
 ### A. Related Works
 
-Classical 3D multilateration solvers fall into closed-form algebraic methods (Linear Least Squares / Bancroft initialization) and iterative Nonlinear Least Squares (NLS) estimators such as Gauss-Newton and Trust Region Reflective (TRF) Levenberg-Marquardt. While LLS provides fast initial estimates, it squares ranging errors and amplifies noise under poor geometry. Iterative NLS minimizes true Euclidean range residuals directly.
+Classical 3D multilateration solvers fall into closed-form algebraic methods (Linear Least Squares initialization) and iterative Nonlinear Least Squares (NLS) estimators such as Gauss-Newton and Trust Region Reflective (TRF) Levenberg-Marquardt [1], [4]. While LLS provides fast initial estimates, it squares ranging errors and amplifies noise under poor geometry. Iterative NLS minimizes true Euclidean range residuals directly.
 
-Regarding anchor placement, prior studies employ Geometric Dilution of Precision (GDOP) and the Cramér-Rao Lower Bound (CRLB) to optimize node coordinates using Particle Swarm Optimization (PSO) or Differential Evolution (DE). However, many existing works report only arithmetic mean improvements without paired non-parametric significance testing (Wilcoxon signed-rank test) or effect size metrics (Cohen's d), and fail to validate their simulation engines against external public hardware datasets.
+Regarding anchor placement, prior studies employ Geometric Dilution of Precision (GDOP) and the Cramér-Rao Lower Bound (CRLB) to optimize node coordinates using Differential Evolution (DE) [7] or Particle Swarm Optimization [4]. For NLOS error mitigation, gradient-boosted decision trees such as XGBoost [9] have emerged as strong tabular learners over Channel Impulse Response (CIR) and ranging residuals. However, many existing works report only arithmetic mean improvements without paired non-parametric significance testing (Wilcoxon signed-rank test [8]) and fail to validate their simulation engines against external public hardware datasets [3].
 
 
 ### B. Two-Stage 3D Position Estimator
 
-Given M anchors at known positions a_i = [x_i, y_i, z_i]^T and noisy measured ranges d_i = max(0.01, ||p - a_i|| + eps_i) with eps_i ~ N(0, sigma^2), Stage 1 computes a closed-form Linear Least Squares (LLS) initialization p_0 by subtracting the first anchor's squared range equation from anchors i = 2...M and solving via SVD pseudo-inverse. Stage 2 refines p_0 via bounded Trust Region Reflective (TRF) Nonlinear Least Squares constrained strictly to the physical room volume [0, L_x] x [0, L_y] x [0, L_z].
+Given M anchors at known positions a_i = [x_i, y_i, z_i]^T and noisy measured ranges d_i = max(0.01, ||p - a_i|| + eps_i) with eps_i ~ N(0, sigma^2), Stage 1 computes a closed-form Linear Least Squares (LLS) initialization p_0 by subtracting the first anchor's squared range equation from anchors i = 2...M and solving via SVD pseudo-inverse. Stage 2 refines p_0 via bounded Trust Region Reflective (TRF) Nonlinear Least Squares constrained strictly to the physical room volume [0, L_x] x [0, L_y] x [0, L_z] [10].
 
 
 ### C. GDOP, VDOP, and the Coplanar Ceiling Singularity
 
-Linearizing around target position p yields unit line-of-sight vectors u_i = (p - a_i) / ||p - a_i|| forming Jacobian H (M x 3) and Fisher Information Matrix G = H^T H. From Q = G^(-1), GDOP = sqrt(Q_11 + Q_22 + Q_33), HDOP = sqrt(Q_11 + Q_22), and VDOP = sqrt(Q_33). When all anchors share a uniform ceiling height z_c, u_{i,z} = (z - z_c) / ||p - a_i|| approaches zero near the ceiling, driving G_33 -> 0 and VDOP -> infinity.
+Linearizing around target position p yields unit line-of-sight vectors u_i = (p - a_i) / ||p - a_i|| forming Jacobian H (M x 3) and Fisher Information Matrix G = H^T H [4]. From Q = G^(-1), GDOP = sqrt(Q_11 + Q_22 + Q_33), HDOP = sqrt(Q_11 + Q_22), and VDOP = sqrt(Q_33). When all anchors share a uniform ceiling height z_c, u_{i,z} = (z - z_c) / ||p - a_i|| approaches zero near the ceiling, driving G_33 -> 0 and VDOP -> infinity [4].
 
 
 ### D. Global Optimization & Statistical Hypothesis Testing
 
-Differential Evolution (DE) searches the 3N-dimensional bounded room space to minimize mean GDOP across a 3D training grid, evaluated on 40 independent stratified test points (Interior, Wall, Corner, Floor, Ceiling). To avoid parametric normality assumptions on skewed error distributions, strategies are compared against the Corner-Based baseline using the paired Wilcoxon signed-rank test (alpha = 0.05) and Cohen's d.
+Differential Evolution (DE) [7] searches the 3N-dimensional bounded room space to minimize mean GDOP across a 3D training grid, evaluated on 40 independent stratified test points (Interior, Wall, Corner, Floor, Ceiling). To avoid parametric normality assumptions on skewed error distributions, strategies are compared against the Corner-Based baseline using the paired Wilcoxon signed-rank test [8] (alpha = 0.05) and Cohen's d.
 
 
 ---
@@ -93,7 +93,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** The three testbeds span 100 m^2 to 187 m^2 while maintaining a constant 2.7432 m ceiling, creating severe horizontal-to-vertical aspect ratios (up to 6.2:1) that stress-test vertical localization.
 
-**Benchmark Comparison:** Matches standard DW1000/DWM1000 academic testbeds: Small Room (~7x5x2.2 m), Medium Hall (~15x13x3.0 m), and Large Uniform Testbed (12x12x2.0 m) reported in IEEE/MDPI UWB localization literature.
+**Benchmark Comparison:** Matches standard DW1000/DWM1000 academic testbeds [1], [5]: Small Room (~7x5x2.2 m), Medium Hall (~15x13x3.0 m), and Coplanar Uniform-Height Testbeds [4] reported in IEEE and MDPI Sensors literature.
 
 
 ---
@@ -121,7 +121,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Our estimator achieves 0.1561 m horizontal mean error on the external GitHub dataset, closely matching our simulator's 0.1798 m prediction. Moreover, because all 4 dataset anchors sit on a coplanar plane (z ~= 0.145 m), Mean VDOP explodes to 52.35, driving Z error to 0.8022 m—empirically confirming the Coplanar Trap.
 
-**Benchmark Comparison:** External benchmark: AUVSL/UWB-Localization (GitHub, Decawave MDEK1001, 1,324 frames). Our simulator's XY RMSE (0.211 m) and P95 error (1.114 m) match the dataset's XY RMSE (0.182 m) and P95 (1.198 m) within 3-8 cm, and align with published DW1000 coplanar 3D RMSE benchmarks (0.40-0.60+ m).
+**Benchmark Comparison:** External benchmark: AUVSL/UWB-Localization [3] (GitHub, Decawave MDEK1001, 1,324 frames). Our simulator's XY RMSE (0.211 m) and P95 error (1.114 m) match the dataset's XY RMSE (0.182 m) and P95 (1.198 m) within 3-8 cm, and align with published DW1000 coplanar 3D RMSE benchmarks (0.40-0.60+ m) [4], [5].
 
 
 #### TABLE III: Comprehensive Anchor Placement Strategy Benchmark (Room A, N = 8, sigma = 0.05 m)
@@ -151,7 +151,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Staggered Corner-Based placement achieves 0.075 m RMSE (GDOP = 1.72), closely trailing theoretical DE optimization (0.065 m). Conversely, Collinear (3.912 m RMSE, GDOP = 999) and Clustered (0.672 m RMSE) layouts suffer catastrophic failure even with 8 anchors.
 
-**Benchmark Comparison:** Literature benchmark: Standard DW1000 LOS 3D setups report 0.20-0.30 m 3D RMSE in small rooms with ceiling mounting. By vertically staggering corner anchors (0.35 m to 2.55 m), our framework reduces 3D RMSE to 0.075 m—outperforming uniform-height literature baselines by 62-75%.
+**Benchmark Comparison:** Literature benchmark: Standard DW1000 LOS 3D setups report 0.20-0.30 m 3D RMSE in small rooms with ceiling mounting [1], [5]. By vertically staggering corner anchors (0.35 m to 2.55 m), our framework reduces 3D RMSE to 0.075 m—outperforming uniform-height literature baselines [4], [5] by 62-75%.
 
 
 ![Fig. 3. 3D RMSE and 95% Bootstrap Confidence Intervals across placement topologies in Room A.](Research_Figures/fig2_strategy_benchmark_barchart.png)
@@ -183,7 +183,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Differential Evolution vs. Corner-Based placement yields Wilcoxon p = 0.1221 (> 0.05) and Cohen's d = -0.20 (negligible). Thus, in open LOS rooms, DE optimization is statistically equivalent to corner placement, whereas Coplanar Ceiling placement is significantly inferior (p = 0.0083).
 
-**Benchmark Comparison:** Statistical benchmark: While prior metaheuristic UWB papers often claim 10-15% improvement without non-parametric testing, applying the IEEE-recommended Wilcoxon signed-rank test proves that pure geometric optimization hits a statistical ceiling in empty rooms—justifying our pivot to obstacle-aware NLOS optimization.
+**Benchmark Comparison:** Statistical benchmark: While prior metaheuristic UWB studies [7] often claim 10-15% improvement without non-parametric testing, applying the Wilcoxon signed-rank test [8] proves that pure geometric optimization hits a statistical ceiling in empty rooms—justifying our pivot to obstacle-aware NLOS optimization.
 
 
 #### TABLE V: Anchor Network Densification Scaling (N = 4, 5, 6, 8; sigma = 0.05 m)
@@ -227,7 +227,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Moving from N = 4 to N = 5 yields the largest relative gain (eliminating 3D ambiguity and adding single-node fault tolerance), whereas scaling beyond N = 6 to N = 8 enters diminishing returns (~1/sqrt(N)).
 
-**Benchmark Comparison:** Hardware benchmark: Matches Decawave MDEK1001 commercial deployment guidelines (4-6 anchors per 100 m^2 cell), confirming that 5-6 well-placed anchors outperform 8 poorly placed nodes.
+**Benchmark Comparison:** Hardware benchmark: Matches Decawave DW1000/MDEK1001 multi-anchor deployment studies [2], [5], [6] (4-8 anchors per cell), confirming that 5-6 well-placed anchors outperform 8 poorly placed nodes.
 
 
 ![Fig. 4. Law of Diminishing Returns: 3D RMSE elbow curve for N = 4, 5, 6, 8 anchors.](Research_Figures/fig4_anchor_count_elbow.png)
@@ -264,7 +264,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** At sigma = 0.00 m, the estimator achieves exact zero-error reconstruction (0.0000 m), proving solver correctness. Across sigma in [0.01, 0.20] m, RMSE scales strictly linearly with slope ~1.5x sigma.
 
-**Benchmark Comparison:** Hardware noise benchmark: Real DW1000 UWB modules exhibit sigma = 0.05-0.10 m in clean LOS and ~0.187 m in mixed mobile robotics (AUVSL GitHub dataset). Our sweep spans this exact hardware operating envelope.
+**Benchmark Comparison:** Hardware noise benchmark: Real DW1000 UWB modules exhibit sigma = 0.05-0.10 m in clean LOS [2], [5] and ~0.187 m in mixed mobile robotics (AUVSL GitHub dataset [3]). Our sweep spans this exact hardware operating envelope.
 
 
 ![Fig. 5. Linear CRLB error scaling across UWB ranging noise sigma = 0.00 to 0.20 m.](Research_Figures/fig5_noise_sensitivity_sweep.png)
@@ -298,7 +298,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Staggered corners keep errors uniform across all 5 zones (0.059-0.093 m). In contrast, Coplanar Ceiling anchors suffer a 2.86x-3.36x error explosion near the ceiling and corners due to VDOP divergence.
 
-**Benchmark Comparison:** Matches both the AUVSL GitHub coplanar dataset (VDOP = 52.35, Z error = 0.802 m) and MDPI 12x12 m uniform-height UWB benchmarks (3D RMSE = 0.40-0.60 m), confirming that vertical staggering is mandatory.
+**Benchmark Comparison:** Matches both the AUVSL GitHub coplanar dataset [3] (VDOP = 52.35, Z error = 0.802 m) and MDPI Sensors coplanar base-station 3D UWB benchmarks [4] (3D RMSE = 0.40-0.60 m), confirming that vertical staggering is mandatory.
 
 
 ![Fig. 6. Spatial zone RMSE comparison illustrating the Coplanar Ceiling Trap.](Research_Figures/fig6_regional_error_breakdown.png)
@@ -326,7 +326,7 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 **Table Conclusion:** Losing any single corner anchor in an 8-anchor staggered network increases RMSE by only 0.005-0.015 m, demonstrating graceful degradation and robust fault tolerance.
 
-**Benchmark Comparison:** Industrial reliability benchmark: Exceeds standard 4-anchor minimum deployments (which suffer 100% 3D failure upon single-anchor outage) while maintaining sub-10 cm accuracy.
+**Benchmark Comparison:** Industrial reliability benchmark [1], [6]: Exceeds standard 4-anchor minimum deployments (which suffer 100% 3D failure upon single-anchor outage) while maintaining sub-10 cm accuracy.
 
 
 ![Fig. 7. Leave-one-out anchor ablation impact and coordinate perturbation sensitivity.](Research_Figures/fig8_ablation_and_sensitivity.png)
@@ -337,6 +337,31 @@ To conduct controlled, reproducible experiments, we developed an interactive Pyt
 
 ## VI. CONCLUSION & FUTURE RESEARCH DIRECTION
 
-This paper presented a complete 3D UWB indoor localization laboratory validated both mathematically and empirically against 1,324 real-world Decawave UWB frames from a public GitHub dataset (AUVSL/UWB-Localization). We proved three core laws: (1) geometric topology strictly dominates anchor quantity; (2) coplanar ceiling mounting triggers a catastrophic VDOP explosion (empirically confirmed at VDOP = 52.35 on public data); and (3) in open LOS spaces, Differential Evolution offers no statistically significant gain over staggered corner placement (Wilcoxon p = 0.1221).
+This paper presented a complete 3D UWB indoor localization laboratory [10] validated both mathematically and empirically against 1,324 real-world Decawave UWB frames from a public GitHub dataset (AUVSL/UWB-Localization [3]). We proved three core laws: (1) geometric topology strictly dominates anchor quantity; (2) coplanar ceiling mounting triggers a catastrophic VDOP explosion [4] (empirically confirmed at VDOP = 52.35 on public data [3]); and (3) in open LOS spaces, Differential Evolution [7] offers no statistically significant gain over staggered corner placement (Wilcoxon p = 0.1221 [8]).
 
-Future Research Phase: Because real-world facilities contain concrete pillars and machinery that cause Non-Line-of-Sight (NLOS) positive ranging biases, our ongoing research integrates 3D obstacle ray-tracing with a two-stage Physics-Guided XGBoost residual error corrector. Stage 1 (LLS+TRF NLLS) enforces physical room boundaries, while Stage 2 (XGBoost trained on tabular anchor ranges, initial coordinates, and GDOP/VDOP) predicts and subtracts the residual vertical bias (delta_z) induced by low-ceiling NLOS conditions.
+Future Research Phase: Because real-world facilities contain concrete pillars and machinery that cause Non-Line-of-Sight (NLOS) positive ranging biases [1], [2], our ongoing research integrates 3D obstacle ray-tracing with a two-stage Physics-Guided XGBoost [9] residual error corrector. Stage 1 (LLS+TRF NLLS) enforces physical room boundaries, while Stage 2 (XGBoost trained on tabular anchor ranges, initial coordinates, and GDOP/VDOP) predicts and subtracts the residual vertical bias (delta_z) induced by low-ceiling NLOS conditions.
+
+
+---
+
+## REFERENCES
+
+[1] F. Zafari, A. Gkelias, and K. K. Leung, "A Survey of Indoor Localization Systems and Technologies," IEEE Communications Surveys & Tutorials, vol. 21, no. 3, pp. 2568-2599, 2019, doi: 10.1109/COMST.2019.2911558.
+
+[2] K. Bregar, "Indoor UWB Positioning and Position Tracking Data Set," Scientific Data, vol. 10, Oct. 2023, doi: 10.1038/s41597-023-02639-5.
+
+[3] AUVSL (Autonomous Unmanned Vehicle Systems Lab), "Jackal Ad-Hoc Ultra-Wideband Localization (Decawave MDEK1001 UWB Dataset: csv/complex_out.csv)," GitHub Repository. Available: https://github.com/AUVSL/UWB-Localization
+
+[4] "An Indoor UWB 3D Positioning Method for Coplanar Base Stations," MDPI Sensors, vol. 22, no. 24, Art. no. 9634, Dec. 2022, doi: 10.3390/s22249634.
+
+[5] "Static and Dynamic Evaluation of an UWB Localization System for Industrial Applications," MDPI Sci, vol. 2, no. 2, Art. no. 23, Apr. 2020, doi: 10.3390/sci2020023.
+
+[6] "Analysis and Accuracy Improvement of UWB-TDoA-Based Indoor Positioning System," MDPI Sensors, vol. 22, no. 23, Art. no. 9363, Nov. 2022, doi: 10.3390/s22239363.
+
+[7] R. Storn and K. Price, "Differential Evolution - A Simple and Efficient Heuristic for Global Optimization over Continuous Spaces," Journal of Global Optimization, vol. 11, no. 4, pp. 341-359, 1997, doi: 10.1023/A:1008202821328.
+
+[8] F. Wilcoxon, "Individual Comparisons by Ranking Methods," Biometrics Bulletin, vol. 1, no. 6, pp. 80-83, Dec. 1945, doi: 10.2307/3001968.
+
+[9] T. Chen and C. Guestrin, "XGBoost: A Scalable Tree Boosting System," in Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining (KDD), 2016, pp. 785-794, doi: 10.1145/2939672.2939785.
+
+[10] R. V. S., "3D Indoor Localization & Anchor Placement Simulation Laboratory," GitHub Repository. Available: https://github.com/inigar23/indoor-localization
