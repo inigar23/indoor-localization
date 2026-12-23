@@ -327,6 +327,15 @@ def optimize_placement(req: OptimizeRequest):
             max_iter=req.max_iter,
             seed=req.seed,
         )
+    elif req.algorithm == "hybrid_depso":
+        from core.obstacles import get_room_obstacles
+        obstacles = get_room_obstacles(room)
+        anchors, score, meta = optimizer.optimize_hybrid_depso(
+            training_targets=training_targets,
+            obstacles=obstacles,
+            max_iter=req.max_iter,
+            seed=req.seed,
+        )
     else:
         anchors, score, meta = optimizer.optimize_differential_evolution(
             training_targets=training_targets,
