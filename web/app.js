@@ -150,7 +150,7 @@ function updateStrategyRationale() {
   if (strat) {
     el.innerHTML = `
       <div style="font-size: 11px; color: var(--accent-cyan); font-weight: 600; margin-bottom: 3px;">RESEARCH RATIONALE:</div>
-      <div style="font-size: 11px; color: #cbd5e1; line-height: 1.4;">${strat.rationale}</div>
+      <div style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">${strat.rationale}</div>
       <div style="font-size: 11px; color: var(--text-dim); margin-top: 4px;">Vertical Conditioning: <i>${strat.expected_vertical_performance}</i></div>
     `;
   }

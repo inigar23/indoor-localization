@@ -31,6 +31,15 @@
   <script src="vendor/tex-svg.js" id="MathJax-script"></script>
 </head>
 <body>
+  <script>
+    if (window.location.search.includes("theme=light")) {
+      document.body.classList.add("light-theme");
+      window.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById("theme-toggle-btn");
+        if (btn) btn.textContent = "Dark View";
+      });
+    }
+  </script>
 
   <!-- Header -->
   <header>
@@ -39,6 +48,7 @@
       <h1>3D Indoor Localization & Anchor Placement Laboratory</h1>
     </div>
     <div class="header-badges">
+      <button id="theme-toggle-btn" class="viewport-btn" type="button" onclick="window.location.search = document.body.classList.contains('light-theme') ? '' : '?theme=light';">White Paper View</button>
       <span id="room-dims-badge" class="pill-badge">10.0m × 10.0m × 9ft (2.74m)</span>
       <span class="pill-badge" style="color: var(--accent-orange);">Fixed Height: 9 ft = 2.7432 m</span>
       <span id="solver-status-pill" class="pill-badge" style="color: var(--accent-green);">SOLVER: READY</span>
@@ -466,7 +476,7 @@
                 </div>
               </div>
 
-              <div style="background: var(--bg-primary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 12px; color: #cbd5e1;">
+              <div style="background: var(--bg-primary); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted);">
                 <b style="color: var(--accent-green);">Why Differential Evolution?</b><br>
                 Anchor placement optimization operates in a multimodal, non-convex $3N$-dimensional space with strict boundary constraints.
                 Differential Evolution uses vector differences between population members, avoiding local coplanar traps that cripple vertical GDOP.
@@ -663,7 +673,7 @@
               where $\Omega = [0, L_x] \times [0, L_y] \times [0, L_z]$ defines the strict physical room boundary box.
             </p>
             <p>Our robust two-stage solver executes:</p>
-            <ol style="padding-left: 20px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+            <ol style="padding-left: 20px; color: var(--text-muted); font-size: 14px; line-height: 1.6;">
               <li>
                 <b>Linear Least Squares (LLS) Algebraic Initialization:</b><br>
                 Subtracting the squared sphere equation of anchor 1 from anchor $i$ ($i=2,\dots,M$) cancels out the quadratic terms $x^2 + y^2 + z^2$:
@@ -761,7 +771,7 @@
           <!-- Scientific Reproducibility Card -->
           <div style="margin-top: 24px; padding: 16px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
             <div class="section-header">Exact Experiment Replication & Scientific Provenance</div>
-            <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-bottom: 12px;">
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 12px;">
               Every simulation run generates a deterministic, bit-for-bit reproducible record.
               All random numbers used in target sampling, Gaussian distance perturbation $\epsilon \sim \mathcal{N}(0, \sigma^2)$, and optimizer population seeding derive from pseudo-random number streams configured by your integer seed.
             </p>

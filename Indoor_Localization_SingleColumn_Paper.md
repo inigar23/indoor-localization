@@ -166,20 +166,35 @@ Prior 3D range-based positioning solvers split into closed-form Linear Least Squ
 
 ### 3.2 Two-Stage 3D Position Estimator (LLS + Bounded TRF NLLS)
 
-Let M anchors reside at known positions a_i = [x_i, y_i, z_i]^T ∈ R^3 (i = 1, ..., M) and let the unknown tag lie at p = [x, y, z]^T inside room bounds [0, Lx] × [0, Ly] × [0, Lz]. Measured range is modeled as d_i = max(0.01, ||p − a_i||_2 + b_i + ε_i), where b_i ≥ 0 is NLOS excess delay bias (zero under LOS) and ε_i ~ N(0, σ_i^2). Stage 1 forms a linear system A p_0 = b by subtracting the first anchor's squared range equation from i = 2, ..., M and solves p_0 = A^+ b via SVD pseudo-inverse. Stage 2 refines p_0 using bounded Trust Region Reflective (TRF) nonlinear least squares:
+Let M anchors reside at known positions a_i = [x_i, y_i, z_i]^T ∈ R^3 (i = 1, ..., M) and let the unknown tag lie at p = [x, y, z]^T inside room bounds [0, Lx] × [0, Ly] × [0, Lz]. The measured UWB range is modeled as:
 
 
-`p_hat = arg min_{p ∈ [0,Lx]×[0,Ly]×[0,Lz]}  Σ_{i=1}^{M} ( ||p − a_i||_2 − d_i )^2`
+`d_i = max(0.01, ||p - a_i||_2 + b_i + eps_i),  eps_i ~ N(0, sigma_i^2)`
+
+where b_i ≥ 0 is NLOS excess delay bias (zero under LOS) and ε_i ~ N(0, σ_i^2). Stage 1 forms a linear system A p_0 = b by subtracting the first anchor's squared range equation from i = 2, ..., M and solves p_0 = A^+ b via SVD pseudo-inverse. Stage 2 refines p_0 using bounded Trust Region Reflective (TRF) nonlinear least squares:
+
+
+`p_hat = arg min_{p in [0,Lx]x[0,Ly]x[0,Lz]} sum_{i=1}^M (||p - a_i||_2 - d_i)^2`
 
 
 ### 3.3 GDOP, VDOP, and Proof of the Coplanar Ceiling Singularity
 
-Linearizing ranges around p yields unit line-of-sight direction vectors u_i = (p − a_i) / ||p − a_i||_2, forming Jacobian H ∈ R^{M×3} and Fisher Information Matrix G = H^T H. Under zero-mean i.i.d. Gaussian noise σ, the Cramér–Rao Lower Bound (CRLB) states Cov(p_hat) ≥ σ^2 Q, where Q = G^{-1}. Hence:
+Linearizing range equations around p yields unit line-of-sight direction vectors and Jacobian H ∈ R^{M×3}. Under zero-mean i.i.d. Gaussian ranging noise σ, the Fisher Information Matrix G and Cramér–Rao Lower Bound (CRLB) covariance satisfy:
 
 
-`GDOP = √(Q_11 + Q_22 + Q_33),   HDOP = √(Q_11 + Q_22),   VDOP = √(Q_33)`
+`G = H^T H,  Q = G^{-1},  Cov(p_hat) >= sigma^2 Q`
 
-If all anchors are mounted on a uniform ceiling plane z_i = z_c, every vertical component satisfies u_{i,z} = (z − z_c) / ||p − a_i||_2. As a target moves closer to the ceiling (z → z_c), u_{i,z} → 0 simultaneously for all anchors, driving G_33 = Σ u_{i,z}^2 → 0 and VDOP → ∞. Even near mid-height, all u_{i,z} share identical sign, inflating vertical error variance and inducing reflection ambiguity across the ceiling plane.
+The geometric, horizontal, and vertical dilution-of-precision metrics follow directly from the diagonal of Q:
+
+
+`GDOP = sqrt(Q_11 + Q_22 + Q_33),  HDOP = sqrt(Q_11 + Q_22),  VDOP = sqrt(Q_33)`
+
+If all anchors are mounted on a uniform ceiling plane z_i = z_c, every unit direction vector simplifies to:
+
+
+`u_i = (p - a_i)/||p - a_i||_2  =>  u_{i,z} = (z - z_c)/||p - a_i||_2`
+
+As a target moves closer to the ceiling (z → z_c), u_{i,z} → 0 simultaneously for all anchors, driving G_33 = Σ u_{i,z}^2 → 0 and VDOP → ∞. Even near mid-height, all u_{i,z} share identical sign, inflating vertical error variance and inducing reflection ambiguity across the ceiling plane.
 
 
 ### 3.4 Vectorized 3D Ray-AABB Obstacle NLOS Model (Slab Method)
@@ -219,14 +234,19 @@ Return: gbest unpacked into (N, 3) anchor coordinates and convergence trace.
 To directly solve PS-1 and PS-3 simultaneously, we formulate a unified 5-term constrained objective evaluated across obstacle-free 3D training targets {q_k}_{k=1}^{K}:
 
 
-`J_COF(A) = mean(GDOP_LOS) + λ_v·mean(VDOP_LOS) + λ_95·P95(GDOP_LOS) + λ_nlos·mean(f_NLOS) + λ_m·Φ_mount(A) + Φ_sep(A) + Φ_obs(A)`
+`J_COF(A) = mean(GDOP_LOS) + lambda_v*mean(VDOP_LOS) + lambda_95*P95(GDOP_LOS) + lambda_nlos*mean(f_NLOS) + lambda_m*Phi_mount(A) + Phi_sep(A) + Phi_obs(A)`
 
 Here, DOP terms are computed using only LOS-unblocked anchors whenever ≥ 4 LOS anchors exist (applying an explicit LOS-shortage penalty 1.8·max(0, 4 − M_LOS) otherwise). Φ_mount(A) equals the mean excess distance of anchors beyond a 0.50 m perimeter wall-mounting band—driving floating mid-air nodes onto real walls and columns. Φ_sep(A) prevents anchor clustering (< 1.0 m separation), and Φ_obs(A) forbids placing anchors inside concrete pillars or racks. Weights used uniformly across all rooms are: λ_v = 0.65, λ_95 = 0.25, λ_nlos = 4.00, λ_m = 0.50.
 
 
 ### 3.7 Novelty 3: Physics-Guided Residual Bias Corrector (Zero Extra Hardware)
 
-Even with optimized anchor geometry, positive NLOS delays and low-ceiling VDOP leave systematic position biases. Instead of adding barometers [11], [12], Stage 2 trains a closed-form L2-regularized RBF-enhanced Ridge regression model strictly on Stage-1 physical telemetry x_f = [x_hat, y_hat, z_hat, GDOP, HDOP, VDOP, log(1+VDOP), VDOP/HDOP, d_mean, d_std, d_min, d_max, r_rms, r_max, r_mean, (n_NLOS)]. After z-score standardization (fit strictly on training data to prevent leakage), design matrix Φ = [1, X_s, exp(−γ||X_s − C||^2)] with K = 40–45 RBF centers yields closed-form weights W = (Φ^T Φ + α I)^{-1} Φ^T E, predicting residual error e_hat = Φ W and producing corrected coordinates p_corr = clip(p_hat − e_hat, room bounds). This provides a fast, interpretable, dependency-free baseline directly transferable to XGBoost [9], [13] when waveform CIR logs exist.
+Even with optimized anchor geometry, positive NLOS delays and low-ceiling VDOP leave systematic position biases. Instead of adding barometers [11], [12], Stage 2 trains a closed-form L2-regularized RBF-enhanced Ridge regression model strictly on Stage-1 physical telemetry x_f = [x_hat, y_hat, z_hat, GDOP, HDOP, VDOP, log(1+VDOP), VDOP/HDOP, d_mean, d_std, d_min, d_max, r_rms, r_max, r_mean, (n_NLOS)]. After z-score standardization (fit strictly on training data to prevent leakage), design matrix Φ = [1, X_s, exp(−γ||X_s − C||^2)] with K = 40–45 RBF centers yields the closed-form solution and corrected coordinates:
+
+
+`W = (Phi^T Phi + alpha I)^{-1} Phi^T E,   p_corr = clip(p_hat - Phi W, Omega)`
+
+This provides a fast, interpretable, dependency-free baseline directly transferable to XGBoost [9], [13] when waveform CIR logs are available.
 
 
 ### 3.8 Statistical Hypothesis Testing Protocol
@@ -241,8 +261,8 @@ All metaheuristic runs execute under strictly identical function-evaluation budg
 All simulations, visualizations, and statistical tests run inside our open-source Python FastAPI + Three.js WebGL 3D Indoor Localization Laboratory (live locally at http://127.0.0.1:8000 and hosted at [10]), updated to include Adaptive Hybrid DE-PSO (A-DEPSO) directly in the Optimization & Sensitivity Lab tab. Per structural guidelines, all simulation setup visuals (Figs. 2 and 3) and external public GitHub dataset specifications (Table 4) are presented prior to Results and Discussions.
 
 
-![Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard showing Room A (10 m × 10 m × 9 ft), line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.](Research_Figures/fig0_simulation_web_setup.png)
-*Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard showing Room A (10 m × 10 m × 9 ft), line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.*
+![Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard in clean white paper mode showing Room A (10 m × 10 m × 9 ft), line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.](Research_Figures/fig0_simulation_web_setup.png)
+*Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard in clean white paper mode showing Room A (10 m × 10 m × 9 ft), line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.*
 
 
 ![Fig. 3. Three standardized architectural room testbeds (Room A: 10×10 m, Room B: 16×11 m, Room C: 17×11 m), each with ceiling height strictly fixed at H = 9.0 ft (2.7432 m).](Research_Figures/fig1_room_architectures_3d.png)

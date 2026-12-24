@@ -28,6 +28,10 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml, OxmlElement
 from docx.oxml.ns import nsdecls, qn
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from word_math import add_omml_equation_block, append_rich_text
+
 REPO_ROOT = Path(r"C:\Users\Ragini V S\.gemini\antigravity\scratch\indoor-3d-localization")
 NOV_PATH = REPO_ROOT / "data" / "novelty_experiments.json"
 CACHE_PATH = REPO_ROOT / "data" / "experiments_cache.pkl"
@@ -203,16 +207,8 @@ def build_paper():
         p.paragraph_format.space_after = Pt(4.5)
         p.paragraph_format.line_spacing = 1.15
         if bold_prefix:
-            rb = p.add_run(bold_prefix)
-            rb.font.name = "Times New Roman"
-            rb.font.size = Pt(size)
-            rb.font.bold = True
-            rb.font.color.rgb = BLACK
-        r = p.add_run(text)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(size)
-        r.font.italic = italic
-        r.font.color.rgb = BLACK
+            append_rich_text(p, bold_prefix, font_size=size, base_bold=True, base_italic=False, color=BLACK)
+        append_rich_text(p, text, font_size=size, base_bold=False, base_italic=italic, color=BLACK)
         if bold_prefix:
             md.append(f"**{bold_prefix.strip()}** {text}\n")
         else:
@@ -225,31 +221,16 @@ def build_paper():
         p.paragraph_format.space_after = Pt(2.5)
         p.paragraph_format.line_spacing = 1.12
         if bold_prefix:
-            rb = p.add_run(bold_prefix)
-            rb.font.name = "Times New Roman"
-            rb.font.size = Pt(9.4)
-            rb.font.bold = True
-            rb.font.color.rgb = BLACK
-        r = p.add_run(text)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(9.4)
-        r.font.color.rgb = BLACK
+            append_rich_text(p, bold_prefix, font_size=9.4, base_bold=True, base_italic=False, color=BLACK)
+        append_rich_text(p, text, font_size=9.4, base_bold=False, base_italic=False, color=BLACK)
         if bold_prefix:
             md.append(f"- **{bold_prefix.strip()}** {text}")
         else:
             md.append(f"- {text}")
 
-    def add_equation(eq_text: str):
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(4)
-        p.paragraph_format.space_after = Pt(4)
-        r = p.add_run(eq_text)
-        r.font.name = "Cambria Math"
-        r.font.size = Pt(9.5)
-        r.font.italic = True
-        r.font.color.rgb = BLACK
-        md.append(f"\n`{eq_text}`\n")
+    def add_equation(eq_key: str, md_fallback: str = ""):
+        add_omml_equation_block(doc, eq_key, width_in=6.85)
+        md.append(f"\n`{md_fallback or eq_key}`\n")
 
     def add_code_block(text: str):
         p = doc.add_paragraph()
@@ -272,7 +253,7 @@ def build_paper():
         r.font.color.rgb = BLACK
         md.append(f"\n```text\n{text}\n```\n")
 
-    def add_figure(filename: str, caption: str, width_in: float = 6.3):
+    def add_figure(filename: str, caption: str, width_in: float = 6.3, framed: bool = False):
         img_path = FIG_DIR / filename
         if not img_path.exists():
             return
@@ -281,16 +262,24 @@ def build_paper():
         p.paragraph_format.space_before = Pt(7)
         p.paragraph_format.space_after = Pt(2)
         p.paragraph_format.keep_with_next = True
+        if framed:
+            # Clean white-box academic border around screenshot figures (matches white journal paper)
+            bdr = parse_xml(
+                f'<w:pBdr {nsdecls("w")}>'
+                f'  <w:top w:val="single" w:sz="8" w:space="6" w:color="1E293B"/>'
+                f'  <w:left w:val="single" w:sz="8" w:space="6" w:color="1E293B"/>'
+                f'  <w:bottom w:val="single" w:sz="8" w:space="6" w:color="1E293B"/>'
+                f'  <w:right w:val="single" w:sz="8" w:space="6" w:color="1E293B"/>'
+                f'</w:pBdr>'
+            )
+            shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="FFFFFF"/>')
+            p._p.get_or_add_pPr().extend([bdr, shd])
         p.add_run().add_picture(str(img_path), width=Inches(width_in))
 
         cp = doc.add_paragraph()
         cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
         cp.paragraph_format.space_after = Pt(6)
-        r = cp.add_run(caption)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(8.8)
-        r.font.bold = False
-        r.font.color.rgb = BLACK
+        append_rich_text(cp, caption, font_size=8.8, base_bold=False, color=BLACK)
         md.append(f"\n![{caption}](Research_Figures/{filename})\n*{caption}*\n")
 
     def add_table_full(
@@ -343,11 +332,7 @@ def build_paper():
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if i == 0 else WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
-            r = p.add_run(h)
-            r.font.name = "Times New Roman"
-            r.font.size = Pt(font_size)
-            r.font.bold = True
-            r.font.color.rgb = BLACK
+            append_rich_text(p, h, font_size=font_size, base_bold=True, color=BLACK)
 
         for r_idx, row in enumerate(rows):
             for c_idx, val in enumerate(row):
@@ -360,10 +345,7 @@ def build_paper():
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx == 0 else WD_ALIGN_PARAGRAPH.CENTER
                 p.paragraph_format.space_before = Pt(0)
                 p.paragraph_format.space_after = Pt(0)
-                r = p.add_run(str(val))
-                r.font.name = "Times New Roman"
-                r.font.size = Pt(font_size - 0.1)
-                r.font.color.rgb = BLACK
+                append_rich_text(p, str(val), font_size=font_size - 0.1, base_bold=False, color=BLACK)
 
         md.append("| " + " | ".join(headers) + " |")
         md.append("| " + " | ".join([":---"] + [":---:"] * (len(headers) - 1)) + " |")
@@ -663,27 +645,33 @@ def build_paper():
     add_h2("3.2 Two-Stage 3D Position Estimator (LLS + Bounded TRF NLLS)")
     add_para(
         "Let M anchors reside at known positions a_i = [x_i, y_i, z_i]^T ∈ R^3 (i = 1, ..., M) and let the unknown tag "
-        "lie at p = [x, y, z]^T inside room bounds [0, Lx] × [0, Ly] × [0, Lz]. Measured range is modeled as "
-        "d_i = max(0.01, ||p − a_i||_2 + b_i + ε_i), where b_i ≥ 0 is NLOS excess delay bias (zero under LOS) and "
-        "ε_i ~ N(0, σ_i^2). Stage 1 forms a linear system A p_0 = b by subtracting the first anchor's squared range "
-        "equation from i = 2, ..., M and solves p_0 = A^+ b via SVD pseudo-inverse. Stage 2 refines p_0 using bounded "
-        "Trust Region Reflective (TRF) nonlinear least squares:"
+        "lie at p = [x, y, z]^T inside room bounds [0, Lx] × [0, Ly] × [0, Lz]. The measured UWB range is modeled as:"
     )
-    add_equation("p_hat = arg min_{p ∈ [0,Lx]×[0,Ly]×[0,Lz]}  Σ_{i=1}^{M} ( ||p − a_i||_2 − d_i )^2")
+    add_equation("range_model", "d_i = max(0.01, ||p - a_i||_2 + b_i + eps_i),  eps_i ~ N(0, sigma_i^2)")
+    add_para(
+        "where b_i ≥ 0 is NLOS excess delay bias (zero under LOS) and ε_i ~ N(0, σ_i^2). Stage 1 forms a linear system "
+        "A p_0 = b by subtracting the first anchor's squared range equation from i = 2, ..., M and solves p_0 = A^+ b "
+        "via SVD pseudo-inverse. Stage 2 refines p_0 using bounded Trust Region Reflective (TRF) nonlinear least squares:"
+    )
+    add_equation("nlls", "p_hat = arg min_{p in [0,Lx]x[0,Ly]x[0,Lz]} sum_{i=1}^M (||p - a_i||_2 - d_i)^2")
 
     add_h2("3.3 GDOP, VDOP, and Proof of the Coplanar Ceiling Singularity")
     add_para(
-        "Linearizing ranges around p yields unit line-of-sight direction vectors u_i = (p − a_i) / ||p − a_i||_2, "
-        "forming Jacobian H ∈ R^{M×3} and Fisher Information Matrix G = H^T H. Under zero-mean i.i.d. Gaussian noise "
-        "σ, the Cramér–Rao Lower Bound (CRLB) states Cov(p_hat) ≥ σ^2 Q, where Q = G^{-1}. Hence:"
+        "Linearizing range equations around p yields unit line-of-sight direction vectors and Jacobian H ∈ R^{M×3}. "
+        "Under zero-mean i.i.d. Gaussian ranging noise σ, the Fisher Information Matrix G and Cramér–Rao Lower Bound "
+        "(CRLB) covariance satisfy:"
     )
-    add_equation("GDOP = √(Q_11 + Q_22 + Q_33),   HDOP = √(Q_11 + Q_22),   VDOP = √(Q_33)")
+    add_equation("fisher", "G = H^T H,  Q = G^{-1},  Cov(p_hat) >= sigma^2 Q")
+    add_para("The geometric, horizontal, and vertical dilution-of-precision metrics follow directly from the diagonal of Q:")
+    add_equation("dop", "GDOP = sqrt(Q_11 + Q_22 + Q_33),  HDOP = sqrt(Q_11 + Q_22),  VDOP = sqrt(Q_33)")
     add_para(
-        "If all anchors are mounted on a uniform ceiling plane z_i = z_c, every vertical component satisfies "
-        "u_{i,z} = (z − z_c) / ||p − a_i||_2. As a target moves closer to the ceiling (z → z_c), u_{i,z} → 0 "
-        "simultaneously for all anchors, driving G_33 = Σ u_{i,z}^2 → 0 and VDOP → ∞. Even near mid-height, "
-        "all u_{i,z} share identical sign, inflating vertical error variance and inducing reflection ambiguity "
-        "across the ceiling plane."
+        "If all anchors are mounted on a uniform ceiling plane z_i = z_c, every unit direction vector simplifies to:"
+    )
+    add_equation("unit_vec", "u_i = (p - a_i)/||p - a_i||_2  =>  u_{i,z} = (z - z_c)/||p - a_i||_2")
+    add_para(
+        "As a target moves closer to the ceiling (z → z_c), u_{i,z} → 0 simultaneously for all anchors, driving "
+        "G_33 = Σ u_{i,z}^2 → 0 and VDOP → ∞. Even near mid-height, all u_{i,z} share identical sign, inflating "
+        "vertical error variance and inducing reflection ambiguity across the ceiling plane."
     )
 
     add_h2("3.4 Vectorized 3D Ray-AABB Obstacle NLOS Model (Slab Method)")
@@ -734,8 +722,8 @@ def build_paper():
         "evaluated across obstacle-free 3D training targets {q_k}_{k=1}^{K}:"
     )
     add_equation(
-        "J_COF(A) = mean(GDOP_LOS) + λ_v·mean(VDOP_LOS) + λ_95·P95(GDOP_LOS) "
-        "+ λ_nlos·mean(f_NLOS) + λ_m·Φ_mount(A) + Φ_sep(A) + Φ_obs(A)"
+        "cof_gdop",
+        "J_COF(A) = mean(GDOP_LOS) + lambda_v*mean(VDOP_LOS) + lambda_95*P95(GDOP_LOS) + lambda_nlos*mean(f_NLOS) + lambda_m*Phi_mount(A) + Phi_sep(A) + Phi_obs(A)",
     )
     add_para(
         "Here, DOP terms are computed using only LOS-unblocked anchors whenever ≥ 4 LOS anchors exist (applying an "
@@ -753,9 +741,12 @@ def build_paper():
         "Ridge regression model strictly on Stage-1 physical telemetry x_f = [x_hat, y_hat, z_hat, GDOP, HDOP, VDOP, "
         "log(1+VDOP), VDOP/HDOP, d_mean, d_std, d_min, d_max, r_rms, r_max, r_mean, (n_NLOS)]. After z-score "
         "standardization (fit strictly on training data to prevent leakage), design matrix Φ = [1, X_s, exp(−γ||X_s − C||^2)] "
-        "with K = 40–45 RBF centers yields closed-form weights W = (Φ^T Φ + α I)^{-1} Φ^T E, predicting residual error "
-        "e_hat = Φ W and producing corrected coordinates p_corr = clip(p_hat − e_hat, room bounds). This provides a fast, "
-        "interpretable, dependency-free baseline directly transferable to XGBoost [9], [13] when waveform CIR logs exist."
+        "with K = 40–45 RBF centers yields the closed-form solution and corrected coordinates:"
+    )
+    add_equation("ridge", "W = (Phi^T Phi + alpha I)^{-1} Phi^T E,   p_corr = clip(p_hat - Phi W, Omega)")
+    add_para(
+        "This provides a fast, interpretable, dependency-free baseline directly transferable to XGBoost [9], [13] "
+        "when waveform CIR logs are available."
     )
 
     add_h2("3.8 Statistical Hypothesis Testing Protocol")
@@ -781,9 +772,10 @@ def build_paper():
 
     add_figure(
         "fig0_simulation_web_setup.png",
-        "Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard showing Room A (10 m × 10 m × 9 ft), "
-        "line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.",
-        width_in=6.1,
+        "Fig. 2. Live interactive 3D WebGL Simulation Laboratory dashboard in clean white paper mode showing Room A "
+        "(10 m × 10 m × 9 ft), line-of-sight rays, anchor placement controls, and real-time 3D/Horizontal/Vertical error and GDOP/VDOP telemetry.",
+        width_in=6.20,
+        framed=True,
     )
     add_figure(
         "fig1_room_architectures_3d.png",

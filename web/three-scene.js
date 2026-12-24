@@ -52,8 +52,9 @@ class RoomThreeScene {
     const height = this.container.clientHeight || 550;
 
     // 1. Scene
+    this.isLight = document.body.classList.contains("light-theme");
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b0f17);
+    this.scene.background = new THREE.Color(this.isLight ? 0xffffff : 0x0b0f17);
 
     // 2. Camera
     this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -129,17 +130,22 @@ class RoomThreeScene {
     // This provides standard 3D viewing where floor is in X-Z and height is Y.
     
     // Floor Grid (1m spacing)
-    const gridHelper = new THREE.GridHelper(Math.max(Lx, Ly), Math.max(Lx, Ly), 0x3b82f6, 0x1e293b);
+    const gridHelper = new THREE.GridHelper(
+      Math.max(Lx, Ly),
+      Math.max(Lx, Ly),
+      this.isLight ? 0x1d4ed8 : 0x3b82f6,
+      this.isLight ? 0x94a3b8 : 0x1e293b
+    );
     gridHelper.position.set(Lx / 2, 0, Ly / 2);
     this.roomGroup.add(gridHelper);
 
-    // Floor Mesh (subtle dark plane)
+    // Floor Mesh
     const floorGeo = new THREE.PlaneGeometry(Lx, Ly);
     const floorMat = new THREE.MeshBasicMaterial({
-      color: 0x111827,
+      color: this.isLight ? 0xf8fafc : 0x111827,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.6,
+      opacity: this.isLight ? 0.85 : 0.6,
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = Math.PI / 2;
@@ -151,7 +157,7 @@ class RoomThreeScene {
     const boxEdges = new THREE.EdgesGeometry(boxGeo);
     const boxLine = new THREE.LineSegments(
       boxEdges,
-      new THREE.LineBasicMaterial({ color: 0x475569, linewidth: 2 })
+      new THREE.LineBasicMaterial({ color: this.isLight ? 0x1e293b : 0x475569, linewidth: 2 })
     );
     boxLine.position.set(Lx / 2, Lz / 2, Ly / 2);
     this.roomGroup.add(boxLine);
@@ -159,10 +165,10 @@ class RoomThreeScene {
     // Ceiling translucent plane
     const ceilGeo = new THREE.PlaneGeometry(Lx, Ly);
     const ceilMat = new THREE.MeshBasicMaterial({
-      color: 0x1e293b,
+      color: this.isLight ? 0xe2e8f0 : 0x1e293b,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.25,
+      opacity: this.isLight ? 0.18 : 0.25,
     });
     const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
     ceilMesh.rotation.x = Math.PI / 2;
@@ -379,11 +385,11 @@ class RoomThreeScene {
       const points = [anchorPos, targetPos];
       const geo = new THREE.BufferGeometry().setFromPoints(points);
       const mat = new THREE.LineDashedMaterial({
-        color: 0x38bdf8,
+        color: this.isLight ? 0x0369a1 : 0x38bdf8,
         dashSize: 0.2,
         gapSize: 0.1,
         transparent: true,
-        opacity: 0.35,
+        opacity: this.isLight ? 0.88 : 0.35,
       });
       const line = new THREE.Line(geo, mat);
       line.computeLineDistances();

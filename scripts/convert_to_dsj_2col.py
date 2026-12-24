@@ -97,10 +97,29 @@ def main():
         sec.bottom_margin = Inches(0.60)
         sec.left_margin = Inches(0.58)
         sec.right_margin = Inches(0.58)
+        for hdr in (sec.first_page_header, sec.header, sec.even_page_header):
+            for hp in hdr.paragraphs:
+                if "Single-Column Format" in hp.text:
+                    for run in hp.runs:
+                        if "Single-Column" in run.text:
+                            run.text = run.text.replace("Single-Column", "Two-Column")
+            for t_el in hdr._element.findall(".//" + qn("w:t")):
+                if t_el.text and "Single-Column" in t_el.text:
+                    t_el.text = t_el.text.replace("Single-Column", "Two-Column")
+            for t_el in hdr._element.findall(".//" + qn("w:t")):
+                if t_el.text and "Single" in t_el.text:
+                    t_el.text = t_el.text.replace("Single", "Two")
 
     # Grab base sectPr before modifying
     final_sect_pr = body.find(qn("w:sectPr"))
     base_sect_pr = copy.deepcopy(final_sect_pr)
+
+    # Update Page 1 top banner label from Single-Column to Two-Column
+    for p in doc.paragraphs[:5]:
+        if "Single-Column Format" in p.text:
+            for r in p.runs:
+                if "Single-Column Format" in r.text:
+                    r.text = r.text.replace("Single-Column Format", "Two-Column Format")
 
     # Snapshot top-level body children (excluding trailing sectPr)
     children = [el for el in list(body) if el.tag != qn("w:sectPr")]
@@ -132,6 +151,13 @@ def main():
         elif has_drawing(el):
             col_map[i] = 1
             resize_drawing_width(el, 6.75)
+            # Tighten outer frame border around Fig. 2 so it hugs the image evenly
+            pPr_img = el.find(qn("w:pPr"))
+            if pPr_img is not None and pPr_img.find(qn("w:pBdr")) is not None:
+                old_ind = pPr_img.find(qn("w:ind"))
+                if old_ind is not None:
+                    pPr_img.remove(old_ind)
+                pPr_img.append(parse_xml(f'<w:ind {nsdecls("w")} w:left="750" w:right="750"/>'))
             if i + 1 < len(children) and elem_text(children[i + 1]).startswith("Fig."):
                 col_map[i + 1] = 1
         elif "Algorithm 1:" in elem_text(el):
