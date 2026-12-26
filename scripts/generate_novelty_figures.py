@@ -61,12 +61,12 @@ def make_taxonomy_tree():
     draw_box(ax, 0.50, 0.90, 0.44, 0.11, "3D UWB Indoor Localization &\nAnchor Placement Frameworks",
              fc="#1E293B", ec="#0F172A", lw=1.3, fs=9, bold=True, tc="#FFFFFF")
 
-    # Level 1 categories (generous spacing)
+    # Level 1 categories (generous spacing; citations matched to [1]-[23])
     l1 = [
-        (0.125, 0.65, 0.21, 0.115, "Geometric /\nDeterministic\n[1], [4], [5], [6]", "#E2E8F0"),
-        (0.375, 0.65, 0.22, 0.115, "Metaheuristic\nAnchor Optimization\n[7], [14]-[18]", "#DBEAFE"),
-        (0.625, 0.65, 0.21, 0.115, "Multi-Sensor\nFusion (Extra HW)\n[11], [12]", "#FEF3C7"),
-        (0.875, 0.65, 0.21, 0.115, "ML & Physics-Guided\nNLOS Correction\n[9], [13], This Work", "#DCFCE7"),
+        (0.125, 0.65, 0.21, 0.115, "Geometric /\nDeterministic\n[2], [5], [6], [7]", "#E2E8F0"),
+        (0.375, 0.65, 0.22, 0.115, "Metaheuristic\nAnchor Optimization\n[8], [15]–[19]", "#DBEAFE"),
+        (0.625, 0.65, 0.21, 0.115, "Multi-Sensor\nFusion (Extra HW)\n[12], [13]", "#FEF3C7"),
+        (0.875, 0.65, 0.21, 0.115, "ML & Physics-Guided\nNLOS Correction\n[10], [14], This Work", "#DCFCE7"),
     ]
     for x, y, w, h, txt, fc in l1:
         ax.plot([0.50, x], [0.84, y + h / 2 + 0.005], color="#334155", lw=1.1, zorder=1)
@@ -74,10 +74,10 @@ def make_taxonomy_tree():
 
     # Level 2 leaves (zero box overlap)
     leaves = [
-        (0.125, [(0.068, 0.40, 0.102, "LLS / TRF\nNLLS [1]"), (0.182, 0.40, 0.102, "Coplanar\nILS [4]"), (0.125, 0.21, 0.20, "Staggered Corner &\nWall Baselines [5]")]),
-        (0.375, [(0.316, 0.40, 0.104, "Standalone\nDE [7], [16]"), (0.434, 0.40, 0.104, "Standalone\nPSO [14], [18]"), (0.375, 0.20, 0.22, "Hybrid A-DEPSO +\nCOF-GDOP (Novelty 1 & 2)")]),
-        (0.625, [(0.568, 0.40, 0.100, "UWB +\nBaro [11]"), (0.682, 0.40, 0.100, "Dual-Baro\nKF [12]"), (0.625, 0.21, 0.20, "Cost: Extra Tag HW\n& Calibration Drift")]),
-        (0.875, [(0.816, 0.40, 0.102, "XGBoost\nNLOS [9],[13]"), (0.932, 0.40, 0.102, "RBF-Ridge\nBias Corr."), (0.875, 0.20, 0.215, "Physics-Guided Z-Corr.\nNo Extra HW (Novelty 3)")]),
+        (0.125, [(0.068, 0.40, 0.102, "LLS / TRF\nNLLS [2]"), (0.182, 0.40, 0.102, "Coplanar\nILS [5]"), (0.125, 0.21, 0.20, "Staggered Corner &\nWall Baselines [6]")]),
+        (0.375, [(0.316, 0.40, 0.104, "Standalone\nDE [8], [17]"), (0.434, 0.40, 0.104, "Standalone\nPSO [15], [19]"), (0.375, 0.20, 0.22, "Hybrid A-DEPSO +\nCOF-GDOP (Novelty 1 & 2)")]),
+        (0.625, [(0.568, 0.40, 0.100, "UWB +\nBaro [12]"), (0.682, 0.40, 0.100, "Dual-Baro\nKF [13]"), (0.625, 0.21, 0.20, "Cost: Extra Tag HW\n& Calibration Drift")]),
+        (0.875, [(0.816, 0.40, 0.102, "XGBoost\nNLOS [10],[14]"), (0.932, 0.40, 0.102, "RBF-Ridge\nBias Corr."), (0.875, 0.20, 0.215, "Physics-Guided Z-Corr.\nNo Extra HW (Novelty 3)")]),
     ]
     for px, children in leaves:
         for cx, cy, cw, ctxt in children:
