@@ -204,6 +204,8 @@ def add_hyperlink_styled_ref(paragraph, ref_text: str, font_size: float = 7.05):
 def build_jestech_paper():
     with open(REV_PATH, "r", encoding="utf-8") as f:
         rev = json.load(f)
+    with open(REPO_ROOT / "data" / "targeted_review_checks.json", "r", encoding="utf-8") as f:
+        chk = json.load(f)
     with open(CACHE_PATH, "rb") as f:
         cache = pickle.load(f)
 
@@ -394,6 +396,7 @@ def build_jestech_paper():
         footnote: str = "",
         font_size: float = 6.75,
         keep_together: bool = True,
+        cell_pad_tb: int = 24,
     ):
         cp = doc.add_paragraph()
         cp.alignment = WD_ALIGN_PARAGRAPH.LEFT
@@ -432,7 +435,7 @@ def build_jestech_paper():
             tbl.rows[r_idx + 1]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
             for c_idx, val in enumerate(row):
                 c = tbl.rows[r_idx + 1].cells[c_idx]
-                set_cell_margins(c, top=24, bottom=24, left=36, right=36)
+                set_cell_margins(c, top=cell_pad_tb, bottom=cell_pad_tb, left=36, right=36)
                 p = c.paragraphs[0]
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx == 0 else WD_ALIGN_PARAGRAPH.CENTER
                 p.paragraph_format.space_before = Pt(0)
@@ -613,20 +616,22 @@ def build_jestech_paper():
         "software-only framework combining three components: (1) a Ceiling-Aware, Obstacle-NLOS, and Wall-Mounting-"
         "Feasible objective (COF-GDOP) paired with a vertical stagger sweep (Δz = 0.00–2.24 m); (2) an Adaptive Hybrid "
         "Differential Evolution–Particle Swarm Optimizer (A-DEPSO) benchmarked against standalone DE and PSO under a "
-        "strictly fair 2×3 ablation (number of function evaluations, NFE = 720, 5 seeds); and (3) a leak-free Stage-2 "
-        "RBF-Ridge residual bias corrector trained exclusively on 15 runtime Stage-1 Nonlinear Least Squares (NLS) "
-        "features (excluding ground-truth NLOS counts). Validated on 3,442 public Decawave MDEK1001 frames "
-        "(AUVSL/UWB-Localization), the Stage-1 estimator reproduces horizontal root-mean-square error (RMSE) within "
-        "1.3–1.6 cm (0.195–0.200 m real vs. 0.211–0.213 m simulated) and coplanar VDOP collapse (51.66–111.86). Across "
-        "three obstructed low-ceiling rooms (A, B, and C), COF-GDOP is the primary driver of wall-mounted accuracy, "
-        "reducing RMSE relative to GDOP-only search by 9.3–15.6% for A-DEPSO and 14.3–21.0% for PSO (p ≤ 0.0035). "
-        "A-DEPSO yields the lowest seed variance under COF-GDOP in all rooms and outperforms DE+COF-GDOP in Rooms B "
-        "(−9.1%, p = 0.0151) and C (−20.3%, p < 0.0001), whereas PSO+COF-GDOP attains the lowest Room A held-out RMSE "
-        "(0.521 m). Because racks and partitions (2.15–2.35 m) sit below the 2.74 m ceiling, ceiling-mounted anchors "
-        "exhibit lower raw RMSE (0.561–0.654 m) across σ = 0.05–0.19 m at the expense of elevated VDOP (up to 11.55). "
-        "Finally, per-room Stage-2 RBF-Ridge correction lowers 3D RMSE by 48.5–60.2% across all three rooms and layouts "
-        "(p < 0.0001) without extra sensors, while cross-room transfer tests (Rooms B+C to A) confirm that Stage-2 "
-        "calibration remains site-specific.",
+        "strictly fair 2×3 ablation (number of function evaluations, NFE = 720, 5 seeds, Holm–Bonferroni corrected); "
+        "and (3) a leak-free Stage-2 RBF-Ridge residual bias corrector trained exclusively on 15 runtime Stage-1 "
+        "Nonlinear Least Squares (NLS) features (excluding ground-truth NLOS counts). Validated on 3,442 public "
+        "Decawave MDEK1001 frames (AUVSL/UWB-Localization), the Stage-1 estimator reproduces horizontal "
+        "root-mean-square error (RMSE) within 1.3–1.6 cm (0.195–0.200 m real vs. 0.211–0.213 m simulated) while "
+        "underestimating real Z RMSE by 28–36%. Across three obstructed low-ceiling rooms (A, B, and C), COF-GDOP is "
+        "the primary driver of wall-mounted accuracy, reducing mean error relative to GDOP-only search by 9.3–15.6% "
+        "for A-DEPSO (p_holm ≤ 0.03125) and 14.3–21.0% for PSO (p_holm ≤ 0.00027). A-DEPSO yields the lowest seed "
+        "variance under COF-GDOP in all rooms and outperforms DE+COF-GDOP significantly in Room C (−20.3% mean error, "
+        "p_holm = 0.00045; Room B −9.1% is non-significant after correction, p_holm = 0.121), whereas PSO+COF-GDOP "
+        "attains the lowest Room A held-out RMSE (0.521 m). Because racks and partitions (2.15–2.35 m) sit below the "
+        "2.74 m ceiling, ceiling-mounted anchors exhibit lower raw RMSE (0.561–0.654 m) across σ = 0.05–0.19 m at "
+        "the expense of elevated VDOP (up to 11.55). Finally, per-room Stage-2 RBF-Ridge correction lowers 3D RMSE "
+        "by 48.5–60.2% across all three rooms and layouts (p < 0.0001), outperforming both Huber robust NLS and "
+        "Linear Ridge (p ≤ 0.0002), while cross-room transfer tests (Rooms B+C to A) confirm that Stage-2 calibration "
+        "remains site-specific.",
         font_size=7.95,
         color=BLACK,
     )
@@ -797,7 +802,7 @@ def build_jestech_paper():
             ["Wang et al. (2025) [19]", "Lévy-PSO UWB Layout", "NLOS occlusion aware", "No", "No public UWB log", "Single optimizer; no Stage-2 bias corrector"],
             ["This Work (2026) [11]", "2×3 DE/PSO/A-DEPSO + COF + Stage-2", "H=2.74 m, VDOP, NLOS, Wall", "No", "Wilcoxon + 3,442 frames", "Fair 2×3 ablation, leak-free Stage-2, noise sweep"],
         ],
-        col_widths_in=[1.26, 1.38, 1.16, 0.62, 1.10, 1.82],
+        col_widths_in=[1.22, 1.62, 1.14, 0.58, 1.06, 1.72],
         footnote="Summary of prior literature across deterministic, metaheuristic, sensor-fusion, and machine-learning branches.",
         font_size=6.55,
     )
@@ -886,12 +891,13 @@ def build_jestech_paper():
         "Concrete pillars, steel shelving racks, and partition walls are modeled as 3D Axis-Aligned Bounding Boxes "
         "(AABBs) O_k = [x_min, x_max] × [y_min, y_max] × [z_min, z_max]. For each anchor–target segment "
         "r(t) = a_i + t(p − a_i), t ∈ [0, 1], a vectorized slab-intersection engine evaluates [t_min, t_max] across all "
-        "three axes simultaneously (verified 200/200 identical to scalar slab checks). When t_min ≤ t_max, positive "
-        "excess delay bias (+0.45 m metal rack, +0.50 m partition, +0.55 m concrete pillar) and extra noise "
-        "σ_nlos = 0.12–0.14 m are injected."
+        "three axes simultaneously (verified 200/200 identical to scalar slab checks). When t_min ≤ t_max, "
+        "material-specific positive excess delay bias and extra noise are injected: concrete pillar (+0.55 m, "
+        "σ_nlos = 0.14 m), partition wall (+0.50 m, σ_nlos = 0.13 m), and metal rack (+0.45 m, σ_nlos = 0.12 m)."
     )
     add_para(
-        "The 5-term COF-GDOP objective evaluated over obstacle-free 3D training targets {q_k}_{k=1}^{K} is defined as:",
+        "The 5-term COF-GDOP objective evaluated over the obstacle-filtered 3×3×3 training grid (margin 0.45 m; "
+        "K = 25 in Room A after removing 2 points inside obstacles, K = 27 in Rooms B and C) is defined as:",
         first_line_indent=0.14,
     )
     add_equation("cof_gdop")
@@ -942,7 +948,9 @@ def build_jestech_paper():
     add_para(
         "All six optimizer×objective pairs in the 2×3 ablation run under identical budgets (NFE = 720) and 5 seeds "
         "({11, 22, 33, 44, 55}). Paired comparisons on identical held-out targets use two-sided Wilcoxon signed-rank "
-        "tests [9] (α = 0.05) and Cohen's d = mean(Δe) / std(Δe).",
+        "tests [9] (α = 0.05) with Holm–Bonferroni step-down adjustment across the 21 tests in Table 10, alongside "
+        "Cohen's d = mean(Δe) / std(Δe). In addition, a higher-budget check (NFE = 2,000, 3 seeds) in Room A tests "
+        "for convergence or training-grid overfitting effects.",
         first_line_indent=0.14,
     )
 
@@ -995,11 +1003,10 @@ def build_jestech_paper():
         headers=["Category", "Parameter & Value", "Notes"],
         rows=[
             ["Estimator", "LLS (SVD) + TRF NLLS (ftol=xtol=gtol=1e-7)", "Closed-form init with bounded physical refinement"],
-            ["Optimizer Parity", "pop_size=20, max_iter=35, NFE=720/run", "Identical budget across all 6 optimizer×objective pairs"],
-            ["Multi-Seed Rigor", "5 seeds: {11, 22, 33, 44, 55}; α=0.05 Wilcoxon", "Two-sided paired signed-rank test + Cohen's d"],
-            ["A-DEPSO Schedule", "w: 0.90→0.40, p_de: 0.65→0.35 (+0.30 stall≥4)", "Smooth shift from DE exploration to PSO exploitation"],
-            ["COF-GDOP Weights", "λ_v=0.65, λ_95=0.25, λ_nlos=4.00, λ_m=0.50", "Fixed identically across Rooms A, B, and C"],
-            ["Stage-2 Corrector", "15 runtime features; K=40–45, γ=0.05–0.06, α=2–5", "No ground-truth NLOS count feature (leak-free)"],
+            ["DE (DE/best/1/bin)", "F = 0.65, CR = 0.80, pop_size = 20, max_iter = 35", "Exact NFE = 720/run (plus NFE = 2,000 check)"],
+            ["PSO / A-DEPSO", "c_1 = c_2 = 1.49445, v_max = 0.20·(ub−lb), w: 0.90→0.40", "A-DEPSO adds p_de: 0.65→0.35 (+0.30 stall ≥ 4)"],
+            ["COF-GDOP Grid & Wts", "K = 25 (A), 27 (B/C); λ_v=0.65, λ_95=0.25, λ_nlos=4.00, λ_m=0.50", "3×3×3 grid (margin 0.45 m) minus obstacle points"],
+            ["Stage-2 Corrector", "15 runtime feats; Room A–C (K=45, γ=0.06, α=2.0)", "AUVSL: K=40, γ=0.05, α=5; B+C→A: K=45, γ=0.06, α=5"],
         ],
         col_widths_in=[1.28, 3.04, 3.02],
         footnote="Exact parameters implemented in scripts/run_revised_experiments.py.",
@@ -1012,7 +1019,11 @@ def build_jestech_paper():
         "Table 6 and Fig. 4(a) validate the Stage-1 estimator on 3,442 synchronized Decawave MDEK1001 frames from "
         "AUVSL/UWB-Localization [4]. Using identical anchors and measured noise σ, simulated horizontal RMSE matches "
         "the real logs within 1.3–1.6 cm (0.195–0.200 m real vs. 0.211–0.213 m simulated), while reproducing severe "
-        "coplanar vertical amplification (VDOP = 51.66–111.86; Z RMSE = 0.773–0.849 m)."
+        "coplanar vertical amplification (VDOP = 51.66–111.86). However, the Gaussian simulator underestimates real "
+        "vertical RMSE by 28–36% (0.5435 vs. 0.8488 m on complex_out.csv; 0.5570 vs. 0.7726 m on long_out.csv). "
+        "This gap reflects unmodeled real-world error sources including non-Gaussian multipath tail skewness, "
+        "elevation-dependent antenna radiation anisotropy, slight anchor-position survey error, and odometry time-"
+        "synchronization jitter that are amplified strongly when VDOP exceeds 50."
     )
     add_jestech_table(
         "Table 6",
@@ -1086,14 +1097,19 @@ def build_jestech_paper():
         "To separate the effect of the COF-GDOP objective from the choice of optimizer, Table 9 reports the complete "
         "2×3 equal-NFE ablation (DE, PSO, and A-DEPSO paired with both GDOP and COF-GDOP) alongside Coplanar Ceiling "
         "and Corner Staggered baselines. Two honest findings emerge. First, COF-GDOP—not A-DEPSO alone—is the primary "
-        "driver of wall-mounted performance: switching from GDOP to COF-GDOP reduces held-out RMSE significantly for "
-        "both PSO (−14.3% to −21.0%, p ≤ 0.00002) and A-DEPSO (−9.3% to −15.6%, p ≤ 0.0035), while DE shows mixed "
+        "driver of wall-mounted performance: switching from GDOP to COF-GDOP reduces held-out mean error significantly for "
+        "both PSO (−14.3% to −21.0%, p_holm ≤ 0.00027) and A-DEPSO (−9.3% to −15.6%, p_holm ≤ 0.03125), while DE shows mixed "
         "sensitivity. Second, under COF-GDOP, A-DEPSO attains the lowest mean objective in Rooms A (3.761) and B "
         "(4.952), the lowest seed variance in all three rooms (SD = 0.134, 0.237, 0.191), and significantly lower "
-        "held-out RMSE than DE+COF-GDOP in Rooms B (−9.1%, p = 0.0151) and C (−20.3%, p = 0.00003); however, "
-        "PSO+COF-GDOP yields lower Room A held-out RMSE (0.521 vs. 0.618 m, p = 0.0013) despite a worse training "
-        "objective (4.128 vs. 3.761) and higher wall-mount deviation (0.046 vs. 0.007 m), reflecting finite-sample "
-        "generalization variance.",
+        "held-out mean error than DE+COF-GDOP in Room C (−20.3%, p_holm = 0.00045) while Room B (−9.1%, p_raw = 0.01513) "
+        "does not remain significant after Holm–Bonferroni correction (p_holm = 0.12102). Crucially, two objective–RMSE "
+        "inversions reveal mild overfitting to the compact 25–27 point training grid: in Room A, PSO+COF-GDOP achieves "
+        "lower held-out RMSE than A-DEPSO+COF-GDOP (0.521 vs. 0.618 m) despite a worse objective (4.128 vs. 3.761), "
+        "and in Room C, DE+COF-GDOP achieves the lowest objective (5.633 vs. 5.936) yet highest RMSE (1.086 m). A "
+        "higher-budget check in Room A (NFE = 2,000, 3 seeds) confirms this effect: PSO+COF-GDOP tightens its "
+        "objective (4.128 → 3.947) while held-out RMSE worsens slightly across all three optimizers (DE: 0.690 ± "
+        "0.079 m; PSO: 0.588 ± 0.054 m; A-DEPSO: 0.659 ± 0.001 m, obj. SD = 0.019), indicating that denser training "
+        "grids or regularization are warranted before increasing evaluation budgets.",
         first_line_indent=0.14,
     )
 
@@ -1135,6 +1151,7 @@ def build_jestech_paper():
     )
 
     t10_rows = []
+    hm = chk["holm_bonferroni_table10"]
     for rkey, rlbl in [("room_a", "A"), ("room_b", "B"), ("room_c", "C")]:
         wt = rb2[rkey]["wilcoxon_tests"]
         for ckey, clbl in [
@@ -1147,19 +1164,22 @@ def build_jestech_paper():
             ("depso_cof_vs_coplanar", "A-DEPSO+COF vs. Coplanar"),
         ]:
             w = wt[ckey]
+            ph = hm[rkey][ckey]["p_holm"]
             t10_rows.append([
                 f"{rlbl}: {clbl}", f"{w['mean_diff_m']:+.4f}", f"{w['pct_change']:+.1f}%",
-                f"{w['wilcoxon_p']:.5f}", f"{w['cohens_d']:+.3f}", "Yes" if w["significant_005"] else "No",
+                f"{w['wilcoxon_p']:.5f}", f"{ph:.5f}", f"{w['cohens_d']:+.3f}",
+                "Yes" if ph < 0.05 else "No",
             ])
     add_jestech_table(
         "Table 10",
-        "Paired Wilcoxon signed-rank tests isolating optimizer effects (same objective), objective effects (same optimizer), and baseline comparisons.",
-        headers=["Room: Pairwise Comparison", "Mean Diff (m)", "% Change", "p-value", "Cohen's d", "p<0.05?"],
+        "Paired Wilcoxon signed-rank tests with Holm–Bonferroni correction across all 21 pairwise comparisons.",
+        headers=["Room: Pairwise Comparison", "Mean Diff (m)", "% Change", "p_raw", "p_holm", "Cohen's d", "Holm<0.05?"],
         rows=t10_rows,
-        col_widths_in=[2.62, 1.00, 0.88, 0.96, 0.98, 0.90],
-        footnote="Negative Mean Diff indicates lower mean error for the first-listed method (two-sided paired test across 60 unseen targets, 5-seed mean error vectors [9]); % Change reflects mean error, whereas Table 9 compares RMSE.",
-        font_size=6.35,
+        col_widths_in=[2.38, 0.90, 0.74, 0.80, 0.82, 0.82, 0.88],
+        footnote="13 of 21 tests remain significant after Holm–Bonferroni correction (only Room B A-DEPSO+COF vs. DE+COF changes from p_raw=0.01513 to p_holm=0.12102). % Change reflects mean error across 60 targets (5-seed mean error vectors [9]), whereas Table 9 reports RMSE.",
+        font_size=6.2,
         keep_together=False,
+        cell_pad_tb=14,
     )
 
     # 5.3 Analysis based on anchor geometry, noise, and obstacles
@@ -1172,8 +1192,11 @@ def build_jestech_paper():
         "(NLOS = 38.3–41.5% vs. 43.5–46.2% wall-mounted). To test whether realistic Decawave ranging noise reverses "
         "this ranking via VDOP amplification, Table 11 and Fig. 8 sweep σ = 0.05–0.19 m (matching [3], [4]). Coplanar "
         "Ceiling retains lower RMSE even at σ = 0.19 m because +0.45–0.55 m NLOS bias still exceeds σ·VDOP; however, "
-        "whenever ceiling anchors are impractical or obstacles reach full height, COF-GDOP outperforms staggered "
-        "corners across every tested noise level."
+        "to verify that the slight downward trend of DE+COF-GDOP in Room C (1.172 → 1.093 m) was not a seeding "
+        "artifact, the sweep was repeated using strictly paired Common Random Numbers (CRN, identical unit-normal "
+        "draws Z ~ N(0, 1) scaled by σ). The exact same monotonic decrease persisted, with 61.7% of targets clipped "
+        "to room boundaries at all four noise levels—confirming deterministic sign cancellation between negative "
+        "Gaussian noise draws and positive NLOS excess delay (+0.50 m) on boundary-constrained estimates."
     )
     nc_rows = []
     for rkey, rlbl in [("room_a", "A"), ("room_b", "B"), ("room_c", "C")]:
@@ -1191,7 +1214,7 @@ def build_jestech_paper():
         headers=["Room & Noise σ", "Coplanar Ceiling", "Corner Staggered", "DE + COF-GDOP", "A-DEPSO + COF-GDOP"],
         rows=nc_rows,
         col_widths_in=[1.34, 1.50, 1.50, 1.50, 1.50],
-        footnote="Evaluated using the best-objective anchor layout from Table 9 on 60 unseen obstacle-free targets. Sub-ceiling rack/partition clearance dominates random Gaussian noise across the tested Decawave range.",
+        footnote="Evaluated using the single best-objective anchor layout per optimizer from Table 9 on 60 unseen targets located in free space inside the obstructed rooms (CRN paired across σ). Because of finite-grid selection, Room A A-DEPSO+COF single-best RMSE (0.774 m) exceeds its 5-seed mean (0.618 m).",
         font_size=6.55,
     )
     add_figure(
@@ -1202,29 +1225,33 @@ def build_jestech_paper():
     )
 
     add_para(
-        "Table 12 and Fig. 9 isolate the pure geometric effect of vertical stagger Δz = z_high − z_low in obstacle-free "
-        "Room A at both σ = 0.05 m and σ = 0.15 m. At Δz = 0.00 m, VDOP rises to 12.16 (σ = 0.05 m) and 15.10 "
-        "(σ = 0.15 m); shallow staggering (Δz = 0.25 m) produces peak Z RMSE (0.599 m and 0.892 m) as range noise "
-        "pushes estimates off the ceiling boundary. At Δz = 1.00 m, VDOP drops to 2.26 (Z RMSE = 0.114 m at σ = 0.05 m; "
-        "0.368 m at σ = 0.15 m); full floor-to-ceiling stagger (Δz = 2.24 m) reaches VDOP = 1.51 (−87.6%) and Z RMSE "
-        "= 0.060 m (0.174 m at σ = 0.15 m).",
+        "Table 12 and Fig. 9 isolate vertical stagger Δz = z_high − z_low in open Room A at σ = 0.05 m and σ = 0.15 m. "
+        "Note that true-pose VDOP is purely geometric and invariant to σ (6.41 at Δz = 0.00 m down to 1.51 at "
+        "Δz = 2.24 m), whereas estimated-pose VDOP (computed at p̂) varies with σ (12.16 vs. 15.10 at Δz = 0.00 m). "
+        "The counter-intuitive spike at Δz = 0.25 m (Z RMSE = 0.599 / 0.892 m, exceeding Δz = 0.00 m's 0.126 / 0.241 m) "
+        "stems directly from LLS initialization and box-bound clipping: at Δz = 0.00 m, 100% of LLS solves hit room "
+        "bounds and fall back to the room midpoint (z = 1.37 m; 0.0% ceiling clipping), whereas at Δz = 0.25 m the "
+        "matrix becomes barely invertible (38.3% / 63.3% LLS bound hits), driving 18.3% / 30.0% of TRF estimates to "
+        "clip directly onto the ceiling plane (ẑ = 2.74 m). By Δz = 1.00 m, ceiling clipping drops to 0.0% / 3.3%.",
         first_line_indent=0.14,
     )
+    true_vd_lookup = {r["dz"]: r["vdop_true_pose"] for r in chk["stagger_diagnostic"]["sigma_0.05"]}
     st_rows = []
     for r5, r15 in zip(stag_05, stag_15):
+        tvd = f"{true_vd_lookup[r5['delta_z_m']]:.2f}" if r5["delta_z_m"] in true_vd_lookup else "—"
         st_rows.append([
             f"{r5['delta_z_m']:.2f}", f"{r5['z_low_m']:.2f} / {r5['z_high_m']:.2f}",
-            f"{r5['rmse_3d_m']:.3f}", f"{r5['rmse_z_m']:.3f}", f"{r5['mean_vdop']:.2f}",
+            tvd, f"{r5['rmse_z_m']:.3f}", f"{r5['mean_vdop']:.2f}",
             f"{r15['rmse_z_m']:.3f}", f"{r15['mean_vdop']:.2f}",
         ])
     add_jestech_table(
         "Table 12",
-        "Vertical anchor stagger threshold sweep in open Room A (H = 2.74 m, N = 8, 60 targets) at σ = 0.05 m and σ = 0.15 m.",
-        headers=["Δz (m)", "z_low / z_high (m)", "3D (0.05)", "Z (0.05)", "VDOP (0.05)", "Z (0.15)", "VDOP (0.15)"],
+        "Vertical anchor stagger sweep in open Room A (H = 2.74 m, N = 8, 60 targets) showing true-pose vs. estimated-pose VDOP.",
+        headers=["Δz (m)", "z_low / z_high (m)", "VDOP (true)", "Z (0.05)", "VDOP_est (0.05)", "Z (0.15)", "VDOP_est (0.15)"],
         rows=st_rows,
-        col_widths_in=[0.84, 1.46, 0.98, 0.98, 1.06, 0.98, 1.04],
-        footnote="All RMSE values in metres. Columns compare low-noise (σ = 0.05 m) and realistic Decawave-noise (σ = 0.15 m) regimes.",
-        font_size=6.7,
+        col_widths_in=[0.80, 1.38, 0.94, 0.90, 1.16, 0.90, 1.26],
+        footnote="All RMSE values in metres. VDOP (true) is evaluated at true target pose p (computed at five key stagger levels) and is independent of σ; VDOP_est is evaluated at estimated pose p̂.",
+        font_size=6.55,
     )
     add_figure(
         "fig_vertical_stagger_vdop.png",
@@ -1251,7 +1278,7 @@ def build_jestech_paper():
         headers=["Room", "Anchors", "Mean (m)", "RMSE (m)", "P95 (m)", "GDOP", "ΔRMSE vs. Prev"],
         rows=as_rows,
         col_widths_in=[0.88, 0.80, 0.90, 0.90, 0.90, 0.86, 2.10],
-        footnote="Scaling N = 5 → 6 lowers RMSE by 19.9% (Room B) and 31.8% (Room C); beyond N = 6–8, returns taper toward 1/√N scaling [3], [7].",
+        footnote="Scaling N = 5 → 6 lowers RMSE by 19.6% (Room B, 0.146 → 0.117 m rounded) and 31.5% (Room C, 0.176 → 0.120 m rounded); beyond N = 6–8, returns taper toward 1/√N scaling [3], [7].",
         font_size=6.7,
     )
     add_figure(
@@ -1263,16 +1290,16 @@ def build_jestech_paper():
 
     ab_rows = [
         [f"Omit Anchor A{it['removed_anchor_idx'] + 1}", f"{it['new_rmse']:.4f}", f"{it['delta_rmse']:+.4f}", f"{it['new_gdop']:.2f}", f"{it['impact_level']}"]
-        for it in cache["ablation"]["ablations"][:4]
+        for it in cache["ablation"]["ablations"]
     ]
     add_jestech_table(
         "Table 14",
-        "Leave-one-out single-node fault tolerance (Room A, staggered corners N = 8 → 7).",
+        "Leave-one-out single-node fault tolerance for all eight anchors (Room A, staggered corners N = 8 → 7).",
         headers=["Ablation Case", "New RMSE (m)", "ΔRMSE (m)", "New GDOP", "Impact Level"],
         rows=ab_rows,
         col_widths_in=[1.72, 1.38, 1.38, 1.24, 1.62],
-        footnote="Intact 8-anchor baseline RMSE = 0.0749 m. Removing any single anchor increases RMSE by ≤ 0.032 m.",
-        font_size=6.75,
+        footnote="Intact 8-anchor baseline RMSE = 0.0749 m. Removing any single anchor increases RMSE by ≤ 0.032 m; the tiny A7 value (−0.0015 m) reflects finite-sample Monte Carlo noise variation on 40 targets.",
+        font_size=6.65,
     )
     add_figure(
         "fig8_ablation_and_sensitivity.png",
@@ -1285,14 +1312,16 @@ def build_jestech_paper():
     add_h2("5.4. Overall summary")
     add_para(
         "Table 15 reports strictly leak-free Stage-2 RBF-Ridge residual correction (15 runtime Stage-1 observables, "
-        "no ground-truth NLOS count) across AUVSL cross-trajectory logs, all three obstructed rooms (A, B, and C), "
-        "and cross-room transfer (trained on Rooms B+C using 13 position-invariant features and tested on unseen "
-        "Room A). Within each room, Stage-2 reduces 3D RMSE by 48.5–60.2% across every layout (p < 0.0001), confirming "
-        "that removing ground-truth NLOS counts preserves nearly identical accuracy (Room A A-DEPSO+COF: 0.3015 m "
-        "leak-free). Conversely, zero-shot cross-room Z-only transfer (B+C → A) degrades Coplanar Ceiling by +32.1% "
-        "(p = 0.00001), is non-significant for Corner Staggered (−29.6%, p = 0.691), and yields only a small −2.9% "
-        "shift for A-DEPSO+COF (p = 0.019; corresponding 3D RMSE shifts are +19.8%, −19.9%, and −2.1%), establishing "
-        "that Stage-2 operates as a site-specific per-room calibration layer."
+        "no ground-truth NLOS count) using the best-objective anchor layout from Table 9 on a separate 300/120 target "
+        "split (seeds 3001/3002; measurement seeds 4001/4002), alongside cross-room transfer trained on Rooms B+C "
+        "with the 13 position-invariant features (removing horizontal coordinates x̂ and ŷ) and tested on unseen "
+        "Room A. Within each room, Stage-2 reduces 3D RMSE by 48.5–60.2% across every layout (p < 0.0001). For "
+        "cross-room Z-only transfer (B+C → A), Corner Staggered shows −29.6% RMSE drop yet p = 0.69058 because "
+        "extreme outliers shrink (P95 Z: 1.404 → 0.777 m, max: 1.876 → 0.970 m) while median Z error actually worsens "
+        "(0.198 → 0.331 m). Note also that on the planar AUVSL robot, including ẑ allows RBF-Ridge to learn the "
+        "nearly constant tag height directly. Table 16 benchmarks RBF-Ridge against two zero-hardware baselines—"
+        "Huber robust TRF NLS (f_scale = 0.10 m) and Linear Ridge (no RBF)—confirming that RBF-Ridge significantly "
+        "outperforms both in all nine room×layout cases (p ≤ 0.0002)."
     )
 
     auv_cl_pct = ((t_cl["corrected_rmse_z_m"] - t_cl["stage1_rmse_z_m"]) / t_cl["stage1_rmse_z_m"]) * 100.0
@@ -1311,6 +1340,10 @@ def build_jestech_paper():
     for skey, slbl in [("coplanar_ceiling", "Coplanar"), ("corner_staggered", "Corner"), ("depso_cof", "A-DEPSO+COF")]:
         v = cx[skey]
         c_rows.append([
+            f"B+C → A: {slbl} (3D)", f"{v['stage1_rmse_3d']:.4f}", f"{v['stage2_rmse_3d']:.4f}",
+            f"{v['rmse_3d_pct_change']:+.1f}%", f"{v['wilcoxon_3d']['wilcoxon_p']:.5f}", "Cross-room (600/120)",
+        ])
+        c_rows.append([
             f"B+C → A: {slbl} (Z-only)", f"{v['stage1_rmse_z']:.4f}", f"{v['stage2_rmse_z']:.4f}",
             f"{v['rmse_z_pct_change']:+.1f}%", f"{v['wilcoxon_z']['wilcoxon_p']:.5f}", "Cross-room (600/120)",
         ])
@@ -1320,10 +1353,30 @@ def build_jestech_paper():
         "Leak-free Stage-1 versus Stage-2 RBF-Ridge residual bias correction (15 runtime features, no ground-truth NLOS count).",
         headers=["Scenario & Metric", "Stage-1 (m)", "Stage-2 (m)", "% Δ RMSE", "Wilcoxon p", "Evaluation Split"],
         rows=c_rows,
-        col_widths_in=[2.12, 0.88, 0.88, 0.84, 0.90, 1.72],
-        footnote="*AUVSL Jackal is a planar ground robot (nearly constant tag height z); <0.01 m Z RMSE reflects planar-height recovery rather than full 3D generalization. Per-room tests use 300 train / 120 unseen test targets; cross-room B+C→A uses 13 position-invariant features.",
-        font_size=6.3,
+        col_widths_in=[2.24, 0.84, 0.84, 0.82, 0.88, 1.72],
+        footnote="*AUVSL Jackal is a planar ground robot (nearly constant tag height z), so ẑ lets RBF-Ridge recover constant height rather than arbitrary-3D generalization. Per-room runs use the best-objective layout per optimizer on 300/120 targets (seeds 3001/3002); B+C→A removes x̂ and ŷ (13 features).",
+        font_size=6.15,
         keep_together=False,
+    )
+
+    b_rows = []
+    s2b = chk["stage2_baselines"]
+    for rk, rlbl in [("room_a", "Room A"), ("room_b", "Room B"), ("room_c", "Room C")]:
+        for lk, llbl in [("coplanar_ceiling", "Coplanar"), ("corner_staggered", "Corner"), ("depso_cof", "A-DEPSO+COF")]:
+            v = s2b[rk][lk]
+            b_rows.append([
+                f"{rlbl}: {llbl}", f"{v['unweighted_nlls_rmse']:.3f}", f"{v['huber_nlls_rmse']:.3f}",
+                f"{v['linear_ridge_rmse']:.3f}", f"{v['rbf_ridge_rmse']:.3f}",
+                f"{v['rbf_vs_lin_p']:.4f}", f"{v['rbf_vs_huber_p']:.4f}",
+            ])
+    add_jestech_table(
+        "Table 16",
+        "Comparison of Stage-2 RBF-Ridge against zero-hardware baselines: unweighted TRF NLLS, Huber robust NLS, and Linear Ridge (3D RMSE, m).",
+        headers=["Room: Layout", "NLLS", "Huber NLS", "Linear Ridge", "RBF-Ridge", "p (vs. Lin.)", "p (vs. Huber)"],
+        rows=b_rows,
+        col_widths_in=[1.62, 0.78, 0.90, 1.00, 0.92, 1.04, 1.08],
+        footnote="Identical 300/120 splits and 15 leak-free runtime features (no training required for Huber NLS, f_scale = 0.10 m). RBF-Ridge significantly outperforms both baselines in all 9 cases.",
+        font_size=6.5,
     )
 
     # =========================================================================
@@ -1338,20 +1391,23 @@ def build_jestech_paper():
         "0.773–0.849 m); staggering alternating anchors by Δz ≥ 1.0 m reduces VDOP to 2.26, and full staggering "
         "(Δz = 2.24 m) reaches VDOP = 1.51 and Z RMSE = 0.060 m at σ = 0.05 m (0.174 m at σ = 0.15 m). Second (PS-2), "
         "a fair 2×3 ablation at equal budget (NFE = 720, 5 seeds) shows that the COF-GDOP objective—rather than the "
-        "hybrid search operator alone—drives most wall-mounted accuracy gains (reducing PSO RMSE by 14.3–21.0% and "
-        "A-DEPSO RMSE by 9.3–15.6% relative to GDOP-only search, p ≤ 0.0035). Under COF-GDOP, A-DEPSO yields the "
-        "lowest seed variance in all three rooms and lower held-out RMSE than DE+COF-GDOP in Rooms B (−9.1%, "
-        "p = 0.0151) and C (−20.3%, p = 0.00003), while PSO+COF-GDOP attains lower Room A RMSE (0.521 m vs. 0.618 m)."
+        "hybrid search operator alone—drives most wall-mounted accuracy gains (reducing PSO mean error by 14.3–21.0% and "
+        "A-DEPSO mean error by 9.3–15.6% relative to GDOP-only search, p_holm ≤ 0.03125). Under COF-GDOP, A-DEPSO yields the "
+        "lowest seed variance in all three rooms and lower mean error than DE+COF-GDOP in Room C (−20.3%, "
+        "p_holm = 0.00045); Room B (−9.1%, p_raw = 0.01513) does not survive Holm–Bonferroni correction "
+        "(p_holm = 0.12102), while PSO+COF-GDOP attains lower Room A RMSE (0.521 m vs. 0.618 m). A higher-budget check "
+        "(NFE = 2,000) confirmed mild overfitting to the compact 25–27 point training grid."
     )
     add_para(
         "Third (PS-3), ceiling-mounted coplanar anchors achieve lower raw RMSE (0.561–0.654 m) than wall-mounted "
         "layouts across σ = 0.05–0.19 m in these testbeds solely because racks and partitions (2.15–2.35 m) sit below "
         "the 2.74 m ceiling, enabling overhead line-of-sight clearance despite elevated VDOP (up to 11.55). Where "
         "perimeter wall-mounting is required or obstacles reach full ceiling height, A-DEPSO+COF-GDOP lowers 3D RMSE "
-        "by 14.0–21.8% relative to staggered corners (p ≤ 0.0014). Fourth (PS-4), removing ground-truth NLOS counts "
-        "from the Stage-2 RBF-Ridge corrector preserves 48.5–60.2% per-room 3D RMSE reduction across all three rooms "
-        "and layouts (p < 0.0001), while cross-room transfer tests (B+C → A) show that the corrector requires "
-        "site-specific calibration rather than zero-shot transfer.",
+        "by 14.0–21.8% relative to staggered corners (Table 9; mean-error change −17.8% to −21.9%, p_holm ≤ 0.01425 "
+        "in Table 10). Fourth (PS-4), removing ground-truth NLOS counts from the Stage-2 RBF-Ridge corrector preserves "
+        "48.5–60.2% per-room 3D RMSE reduction across all three rooms and layouts (p < 0.0001), outperforming both "
+        "Huber robust NLS and Linear Ridge (p ≤ 0.0002), while cross-room transfer tests (B+C → A) show that the "
+        "corrector requires site-specific calibration rather than zero-shot transfer.",
         first_line_indent=0.14,
     )
     add_para(

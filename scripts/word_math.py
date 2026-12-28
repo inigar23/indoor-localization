@@ -151,7 +151,7 @@ def get_omml_equations() -> dict:
         + _mr(" + ", italic=False)
         + _sub(_mr("λ"), _mr("95", italic=False)) + _sub(_mr("P", italic=False), _mr("95", italic=False)) + _delim(_sub(_mr("GDOP", italic=False), _mr("LOS", italic=False)), "(", ")")
         + _mr(" + ", italic=False)
-        + _sub(_mr("λ"), _mr("nlos", italic=False)) + _sub(_bar(_mr("f")), _mr("NLOS", italic=False))
+        + _sub(_mr("λ"), _mr("NLOS", italic=False)) + _sub(_bar(_mr("f")), _mr("NLOS", italic=False))
         + _mr(" + ", italic=False)
         + _sub(_mr("λ"), _mr("m")) + _sub(_mr("Φ", italic=False), _mr("mount", italic=False)) + _delim(_mr("A", bold=True, italic=False), "(", ")")
         + _mr(" + ", italic=False)
@@ -386,8 +386,15 @@ INLINE_MATH_MAP: List[Tuple[str, List[Tuple[str, str]]]] = [
     ("P_DE", [("P", "i"), ("DE", "sub")]),
     ("M_LOS", [("M", "i"), ("LOS", "sub")]),
     ("J_COF", [("J", "i"), ("COF", "sub")]),
+    ("VDOP_est", [("VDOP", "n"), ("est", "sub")]),
     ("GDOP_LOS", [("GDOP", "n"), ("LOS", "sub")]),
     ("VDOP_LOS", [("VDOP", "n"), ("LOS", "sub")]),
+    ("p_holm", [("p", "i"), ("holm", "sub")]),
+    ("p_raw", [("p", "i"), ("raw", "sub")]),
+    ("f_scale", [("f", "i"), ("scale", "sub")]),
+    ("v_max", [("v", "i"), ("max", "sub")]),
+    ("c_1", [("c", "i"), ("1", "sub")]),
+    ("c_2", [("c", "i"), ("2", "sub")]),
     ("f_NLOS", [("f", "i"), ("NLOS", "sub")]),
     ("n_NLOS", [("n", "i"), ("NLOS", "sub")]),
     ("x_f", [("x", "b"), ("f", "subi")]),
@@ -438,7 +445,8 @@ def append_rich_text(paragraph, text: str, font_name: str = "Times New Roman", f
     # Protect exact filenames/code identifiers from partial matches (e.g. 'd_m' inside 'std_m')
     protected_words = [
         "complex_out.csv", "long_out.csv", "auvsl_uwb_complex.csv", "auvsl_uwb_long.csv",
-        "run_novelty_experiments.py", "pop_size", "max_iter", "pbest_scores", "pbest_score",
+        "run_novelty_experiments.py", "run_revised_experiments.py", "run_targeted_checks.py",
+        "pop_size", "max_iter", "pbest_scores", "pbest_score",
         "mount_penalty", "nlos_blocked",
     ]
     placeholders = {}

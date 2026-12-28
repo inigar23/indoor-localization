@@ -75,9 +75,9 @@ def make_taxonomy_tree():
     # Level 2 leaves (zero box overlap)
     leaves = [
         (0.125, [(0.068, 0.40, 0.102, "LLS / TRF\nNLLS [2]"), (0.182, 0.40, 0.102, "Coplanar\nILS [5]"), (0.125, 0.21, 0.20, "Staggered Corner &\nWall Baselines [6]")]),
-        (0.375, [(0.316, 0.40, 0.104, "Standalone\nDE [8], [17]"), (0.434, 0.40, 0.104, "Standalone\nPSO [15], [19]"), (0.375, 0.20, 0.22, "Hybrid A-DEPSO +\nCOF-GDOP (Novelty 1 & 2)")]),
+        (0.375, [(0.316, 0.40, 0.104, "Standalone\nDE [8], [17]"), (0.434, 0.40, 0.104, "Standalone\nPSO [15], [19]"), (0.375, 0.20, 0.22, "Hybrid A-DEPSO +\nCOF-GDOP (This Work)")]),
         (0.625, [(0.568, 0.40, 0.100, "UWB +\nBaro [12]"), (0.682, 0.40, 0.100, "Dual-Baro\nKF [13]"), (0.625, 0.21, 0.20, "Cost: Extra Tag HW\n& Calibration Drift")]),
-        (0.875, [(0.816, 0.40, 0.102, "XGBoost\nNLOS [10],[14]"), (0.932, 0.40, 0.102, "RBF-Ridge\nBias Corr."), (0.875, 0.20, 0.215, "Physics-Guided Z-Corr.\nNo Extra HW (Novelty 3)")]),
+        (0.875, [(0.816, 0.40, 0.102, "XGBoost\nNLOS [10],[14]"), (0.932, 0.40, 0.102, "Linear\nRidge"), (0.875, 0.20, 0.215, "Leak-Free RBF-Ridge\nBias Corr. (This Work)")]),
     ]
     for px, children in leaves:
         for cx, cy, cw, ctxt in children:
@@ -93,7 +93,7 @@ def make_taxonomy_tree():
                 tc="#FFFFFF" if is_ours else "#0F172A",
             )
 
-    ax.text(0.50, 0.05, "Highlighted dark nodes denote the three core novelties implemented and benchmarked in this study (zero extra tag hardware required).",
+    ax.text(0.50, 0.05, "Dark shaded nodes denote the software-only components evaluated in this study (zero extra tag hardware required).",
             ha="center", va="center", fontsize=7.6, style="italic", color="#334155")
 
     plt.tight_layout(pad=0.3)
