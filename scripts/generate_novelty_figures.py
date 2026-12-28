@@ -274,7 +274,7 @@ def make_public_validation_plot(data: dict):
     sim_vals = [sc["rmse_xy_m"], sc["rmse_z_m"], sl["rmse_xy_m"], sl["rmse_z_m"]]
     x = np.arange(len(cats))
     w = 0.36
-    b1 = axes[0].bar(x - w / 2, pub_vals, w, label="Public GitHub Dataset [3]", color="#1E293B")
+    b1 = axes[0].bar(x - w / 2, pub_vals, w, label="Public GitHub Dataset [4]", color="#1E293B")
     b2 = axes[0].bar(x + w / 2, sim_vals, w, label="Our Simulator (Matched σ)", color="#0F766E")
     for bars in (b1, b2):
         for bar in bars:
