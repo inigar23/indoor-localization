@@ -206,6 +206,8 @@ def build_jestech_paper():
         rev = json.load(f)
     with open(REPO_ROOT / "data" / "targeted_review_checks.json", "r", encoding="utf-8") as f:
         chk = json.load(f)
+    with open(REPO_ROOT / "data" / "final_submission_checks.json", "r", encoding="utf-8") as f:
+        fchk = json.load(f)
     with open(CACHE_PATH, "rb") as f:
         cache = pickle.load(f)
 
@@ -609,29 +611,22 @@ def build_jestech_paper():
     p_abs.paragraph_format.line_spacing = 1.12
     append_rich_text(
         p_abs,
-        "Three-dimensional (3D) Ultra-Wideband (UWB) indoor localization loses vertical accuracy in standard buildings "
-        "because horizontal room spans (10–17 m) greatly exceed ceiling height (2.74 m, or 9 ft). Coplanar ceiling "
-        "anchor arrays elevate Vertical Dilution of Precision (VDOP), while concrete pillars, metal racks, and "
-        "partitions introduce positive Non-Line-of-Sight (NLOS) ranging biases. This study evaluates an integrated "
-        "software-only framework combining three components: (1) a Ceiling-Aware, Obstacle-NLOS, and Wall-Mounting-"
-        "Feasible objective (COF-GDOP) paired with a vertical stagger sweep (Δz = 0.00–2.24 m); (2) an Adaptive Hybrid "
-        "Differential Evolution–Particle Swarm Optimizer (A-DEPSO) benchmarked against standalone DE and PSO under a "
-        "strictly fair 2×3 ablation (number of function evaluations, NFE = 720, 5 seeds, Holm–Bonferroni corrected); "
-        "and (3) a leak-free Stage-2 RBF-Ridge residual bias corrector trained exclusively on 15 runtime Stage-1 "
-        "Nonlinear Least Squares (NLS) features (excluding ground-truth NLOS counts). Validated on 3,442 public "
-        "Decawave MDEK1001 frames (AUVSL/UWB-Localization), the Stage-1 estimator reproduces horizontal "
-        "root-mean-square error (RMSE) within 1.3–1.6 cm (0.195–0.200 m real vs. 0.211–0.213 m simulated) while "
-        "underestimating real Z RMSE by 28–36%. Across three obstructed low-ceiling rooms (A, B, and C), COF-GDOP is "
-        "the primary driver of wall-mounted accuracy, reducing mean error relative to GDOP-only search by 9.3–15.6% "
-        "for A-DEPSO (p_holm ≤ 0.03125) and 14.3–21.0% for PSO (p_holm ≤ 0.00027). A-DEPSO yields the lowest seed "
-        "variance under COF-GDOP in all rooms and outperforms DE+COF-GDOP significantly in Room C (−20.3% mean error, "
-        "p_holm = 0.00045; Room B −9.1% is non-significant after correction, p_holm = 0.121), whereas PSO+COF-GDOP "
-        "attains the lowest Room A held-out RMSE (0.521 m). Because racks and partitions (2.15–2.35 m) sit below the "
-        "2.74 m ceiling, ceiling-mounted anchors exhibit lower raw RMSE (0.561–0.654 m) across σ = 0.05–0.19 m at "
-        "the expense of elevated VDOP (up to 11.55). Finally, per-room Stage-2 RBF-Ridge correction lowers 3D RMSE "
-        "by 48.5–60.2% across all three rooms and layouts (p < 0.0001), outperforming both Huber robust NLS and "
-        "Linear Ridge (p ≤ 0.0002), while cross-room transfer tests (Rooms B+C to A) confirm that Stage-2 calibration "
-        "remains site-specific.",
+        "Three-dimensional (3D) Ultra-Wideband (UWB) localization suffers vertical error amplification in buildings where "
+        "horizontal spans (10–17 m) exceed ceiling height (2.74 m, 9 ft). Coplanar ceiling arrays elevate Vertical "
+        "Dilution of Precision (VDOP), while pillars, racks, and partitions introduce Non-Line-of-Sight (NLOS) biases. "
+        "This software-only study evaluates: (1) a Ceiling-Aware, Obstacle-NLOS, Wall-Mounting-Feasible objective "
+        "(COF-GDOP) with a vertical stagger sweep (Δz = 0.00–2.24 m); (2) an Adaptive Hybrid DE–PSO (A-DEPSO) optimizer "
+        "in a fair 2×3 ablation (DE, PSO, A-DEPSO × GDOP, COF-GDOP; NFE = 720, 5 seeds, Holm–Bonferroni corrected); "
+        "and (3) a leak-free Stage-2 RBF-Ridge corrector using 15 runtime Stage-1 features (no ground-truth NLOS "
+        "counts). On 3,442 public Decawave MDEK1001 frames (AUVSL/UWB-Localization), Stage-1 matches horizontal RMSE "
+        "within 1.3–1.6 cm (0.195–0.200 vs. 0.211–0.213 m) while underestimating Z RMSE by 28–36%. Across obstructed "
+        "Rooms A–C, COF-GDOP drives wall-mounted gains over GDOP-only search (A-DEPSO: −9.3% to −15.6%, p_holm ≤ "
+        "0.03125; PSO: −14.3% to −21.0%, p_holm ≤ 0.00027). On a 3×3×3 grid, A-DEPSO yields lowest seed variance and "
+        "beats DE+COF-GDOP in Room C (−20.3%, p_holm = 0.00045; Room B −9.1% non-significant, p_holm = 0.121), while "
+        "ceiling anchors clear sub-ceiling obstacles (0.561–0.654 m). Expanding Room A's grid to 5×5×3 (K = 71) removes "
+        "objective–RMSE inversion, lowers wall-mounted RMSE to 0.391–0.422 m—outperforming Coplanar Ceiling (0.561 m)—"
+        "and equalizes optimizers (p ≥ 0.373). Per-room RBF-Ridge cuts 3D RMSE by 48.5–60.2% (p < 0.0001), beating Huber "
+        "NLS and Linear Ridge (p_holm ≤ 0.00020); cross-room transfer (B+C→A) remains site-specific.",
         font_size=7.95,
         color=BLACK,
     )
@@ -716,7 +711,8 @@ def build_jestech_paper():
         "COF-GDOP objective and fair 2×3 metaheuristic ablation:",
         "Separates the effect of the proposed 5-term objective from the search algorithm across DE, PSO, and "
         "stagnation-triggered A-DEPSO at NFE = 720, showing that COF-GDOP drives wall-mounted gains while A-DEPSO "
-        "attains the lowest seed variance in all three rooms and outperforms DE+COF-GDOP in Rooms B and C.",
+        "attains the lowest seed variance in all three rooms and outperforms DE+COF-GDOP significantly in Room C "
+        "(−20.3%, p_holm = 0.00045; Room B −9.1% is non-significant after Holm–Bonferroni correction, p_holm = 0.121).",
     )
     add_bullet(
         "Ceiling-vs.-wall physics and vertical stagger analysis:",
@@ -917,7 +913,10 @@ def build_jestech_paper():
         "iteration t ∈ {0, ..., T−1} with ρ = t/(T−1), inertia decays as w(t) = 0.90 − 0.50ρ and baseline DE mutation "
         "probability decays as P_DE(t) = 0.65 − 0.30ρ. If global-best improvement stalls for ≥ 4 iterations, P_DE "
         "increases by +0.30 (capped at 0.90), scale F widens to [0.65, 1.0], and the worst 20% of particles undergo "
-        "DE/current-to-best/1/bin updates (Algorithm 1)."
+        "DE/current-to-best/1/bin updates (Algorithm 1). Unlike standalone DE (DE/best/1/bin, fixed F = 0.65 for "
+        "canonical greedy baseline convergence [8]), A-DEPSO employs DE/current-to-best/1/bin on personal-best "
+        "memory with jittered F ~ U(0.45, 0.85) to maintain diversity alongside PSO velocity updates before "
+        "stagnation widens F."
     )
     add_code_block(
         "Algorithm 1: Adaptive Hybrid DE-PSO (A-DEPSO)   [Exact NFE = P * (T + 1)]\n"
@@ -1108,8 +1107,12 @@ def build_jestech_paper():
         "and in Room C, DE+COF-GDOP achieves the lowest objective (5.633 vs. 5.936) yet highest RMSE (1.086 m). A "
         "higher-budget check in Room A (NFE = 2,000, 3 seeds) confirms this effect: PSO+COF-GDOP tightens its "
         "objective (4.128 → 3.947) while held-out RMSE worsens slightly across all three optimizers (DE: 0.690 ± "
-        "0.079 m; PSO: 0.588 ± 0.054 m; A-DEPSO: 0.659 ± 0.001 m, obj. SD = 0.019), indicating that denser training "
-        "grids or regularization are warranted before increasing evaluation budgets.",
+        "0.079 m; PSO: 0.588 ± 0.054 m; A-DEPSO: 0.659 ± 0.001 m, obj. SD = 0.019). Re-running Room A at identical "
+        "budget (NFE = 720, 5 seeds) on a denser 5×5×3 grid (K = 71 after removing 4 obstacle points) resolves both "
+        "issues: objective and RMSE align monotonically (DE+COF: obj 4.332 ± 0.06, RMSE 0.391 ± 0.06 m, NLOS 29.0%; "
+        "A-DEPSO+COF: 4.509 ± 0.15, 0.421 ± 0.07 m, 27.9%; PSO+COF: 4.573 ± 0.22, 0.422 ± 0.07 m, 28.7%), all three "
+        "beat Coplanar Ceiling (0.561 m) by 25–30%, and optimizers are statistically equivalent (A-DEPSO vs. DE "
+        "p = 0.814; vs. PSO p = 0.373).",
         first_line_indent=0.14,
     )
 
@@ -1235,10 +1238,10 @@ def build_jestech_paper():
         "clip directly onto the ceiling plane (ẑ = 2.74 m). By Δz = 1.00 m, ceiling clipping drops to 0.0% / 3.3%.",
         first_line_indent=0.14,
     )
-    true_vd_lookup = {r["dz"]: r["vdop_true_pose"] for r in chk["stagger_diagnostic"]["sigma_0.05"]}
+    true_vd_lookup = fchk["table12_vdop_true_all10"]
     st_rows = []
     for r5, r15 in zip(stag_05, stag_15):
-        tvd = f"{true_vd_lookup[r5['delta_z_m']]:.2f}" if r5["delta_z_m"] in true_vd_lookup else "—"
+        tvd = f"{true_vd_lookup[f'{r5['delta_z_m']:.2f}']:.2f}"
         st_rows.append([
             f"{r5['delta_z_m']:.2f}", f"{r5['z_low_m']:.2f} / {r5['z_high_m']:.2f}",
             tvd, f"{r5['rmse_z_m']:.3f}", f"{r5['mean_vdop']:.2f}",
@@ -1250,7 +1253,7 @@ def build_jestech_paper():
         headers=["Δz (m)", "z_low / z_high (m)", "VDOP (true)", "Z (0.05)", "VDOP_est (0.05)", "Z (0.15)", "VDOP_est (0.15)"],
         rows=st_rows,
         col_widths_in=[0.80, 1.38, 0.94, 0.90, 1.16, 0.90, 1.26],
-        footnote="All RMSE values in metres. VDOP (true) is evaluated at true target pose p (computed at five key stagger levels) and is independent of σ; VDOP_est is evaluated at estimated pose p̂.",
+        footnote="All RMSE values in metres. VDOP (true) is evaluated at true target pose p and is independent of σ; VDOP_est is evaluated at estimated pose p̂.",
         font_size=6.55,
     )
     add_figure(
@@ -1375,8 +1378,9 @@ def build_jestech_paper():
         headers=["Room: Layout", "NLLS", "Huber NLS", "Linear Ridge", "RBF-Ridge", "p (vs. Lin.)", "p (vs. Huber)"],
         rows=b_rows,
         col_widths_in=[1.62, 0.78, 0.90, 1.00, 0.92, 1.04, 1.08],
-        footnote="Identical 300/120 splits and 15 leak-free runtime features (no training required for Huber NLS, f_scale = 0.10 m). RBF-Ridge significantly outperforms both baselines in all 9 cases.",
+        footnote="Identical 300/120 splits and 15 leak-free runtime features (no training required for Huber NLS, f_scale = 0.10 m). All 18 pairwise comparisons remain significant after Holm–Bonferroni correction (max p_holm = 0.000202 < 0.05).",
         font_size=6.5,
+        cell_pad_tb=17,
     )
 
     # =========================================================================
@@ -1395,19 +1399,22 @@ def build_jestech_paper():
         "A-DEPSO mean error by 9.3–15.6% relative to GDOP-only search, p_holm ≤ 0.03125). Under COF-GDOP, A-DEPSO yields the "
         "lowest seed variance in all three rooms and lower mean error than DE+COF-GDOP in Room C (−20.3%, "
         "p_holm = 0.00045); Room B (−9.1%, p_raw = 0.01513) does not survive Holm–Bonferroni correction "
-        "(p_holm = 0.12102), while PSO+COF-GDOP attains lower Room A RMSE (0.521 m vs. 0.618 m). A higher-budget check "
-        "(NFE = 2,000) confirmed mild overfitting to the compact 25–27 point training grid."
+        "(p_holm = 0.12102), while PSO+COF-GDOP attains lower Room A RMSE (0.521 m vs. 0.618 m). "
+        "A higher-budget check (NFE = 2,000) confirmed mild overfitting to the compact 25–27 point grid, whereas "
+        "expanding Room A to a 5×5×3 grid (K = 71, NFE = 720) eliminated objective–RMSE inversion, cut wall-mounted "
+        "RMSE to 0.391–0.422 m (NLOS 27.9–29.0%), and equalized all three optimizers (p ≥ 0.373)."
     )
     add_para(
-        "Third (PS-3), ceiling-mounted coplanar anchors achieve lower raw RMSE (0.561–0.654 m) than wall-mounted "
-        "layouts across σ = 0.05–0.19 m in these testbeds solely because racks and partitions (2.15–2.35 m) sit below "
-        "the 2.74 m ceiling, enabling overhead line-of-sight clearance despite elevated VDOP (up to 11.55). Where "
-        "perimeter wall-mounting is required or obstacles reach full ceiling height, A-DEPSO+COF-GDOP lowers 3D RMSE "
-        "by 14.0–21.8% relative to staggered corners (Table 9; mean-error change −17.8% to −21.9%, p_holm ≤ 0.01425 "
-        "in Table 10). Fourth (PS-4), removing ground-truth NLOS counts from the Stage-2 RBF-Ridge corrector preserves "
-        "48.5–60.2% per-room 3D RMSE reduction across all three rooms and layouts (p < 0.0001), outperforming both "
-        "Huber robust NLS and Linear Ridge (p ≤ 0.0002), while cross-room transfer tests (B+C → A) show that the "
-        "corrector requires site-specific calibration rather than zero-shot transfer.",
+        "Third (PS-3), on the 3×3×3 grid, ceiling-mounted coplanar anchors achieve lower raw RMSE (0.561–0.654 m) "
+        "than wall-mounted layouts across σ = 0.05–0.19 m because racks and partitions (2.15–2.35 m) sit below the "
+        "2.74 m ceiling despite elevated VDOP (up to 11.55); however, denser 5×5×3 COF-GDOP sampling (K = 71) in Room A "
+        "reverses this ranking (0.391–0.422 m vs. 0.561 m). Where perimeter wall-mounting is required on the 3×3×3 "
+        "grid, A-DEPSO+COF-GDOP lowers 3D RMSE by 14.0–21.8% relative to staggered corners (Table 9; mean-error change "
+        "−17.8% to −21.9%, p_holm ≤ 0.01425 in Table 10). Fourth (PS-4), removing ground-truth NLOS counts from the "
+        "Stage-2 RBF-Ridge corrector preserves 48.5–60.2% per-room 3D RMSE reduction across all three rooms and "
+        "layouts (p < 0.0001), outperforming both Huber robust NLS and Linear Ridge (max p_holm = 0.000202), while "
+        "cross-room transfer tests (B+C → A) show that the corrector requires site-specific calibration rather than "
+        "zero-shot transfer.",
         first_line_indent=0.14,
     )
     add_para(
@@ -1457,9 +1464,9 @@ def build_jestech_paper():
         p.paragraph_format.left_indent = Inches(0.24)
         p.paragraph_format.first_line_indent = Inches(-0.24)
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(1.1)
-        p.paragraph_format.line_spacing = 1.03
-        add_hyperlink_styled_ref(p, ref, font_size=7.0)
+        p.paragraph_format.space_after = Pt(0.6)
+        p.paragraph_format.line_spacing = 0.99
+        add_hyperlink_styled_ref(p, ref, font_size=6.55)
         mark_last(2)
 
     final_sect_pr = body.find(qn("w:sectPr"))

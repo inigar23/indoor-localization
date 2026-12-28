@@ -300,7 +300,7 @@ def make_fig_stagger_clean(nov: dict):
 
     ln1 = ax1.plot(dz, rmse_z, color=c1, marker="o", lw=1.8, markersize=5, label="Vertical (Z) RMSE (cm)")
     ln2 = ax1.plot(dz, rmse_xy, color="#1D4ED8", marker="s", ls="--", lw=1.4, markersize=4.2, label="Horizontal (X–Y) RMSE (cm)")
-    ax1.set_xlabel(r"Vertical Anchor Stagger $\Delta z = z_{\mathrm{high}} - z_{\mathrm{low}}$ (m)  [Room Height $H = 2.7432$ m]", fontsize=8.4)
+    ax1.set_xlabel(r"Vertical Anchor Stagger $\Delta z = z_{\mathrm{high}} - z_{\mathrm{low}}$ (m)  [Room Height $H = 2.74$ m]", fontsize=8.4)
     ax1.set_ylabel("Positioning RMSE (cm)", fontsize=8.4, color=c1)
     ax1.tick_params(labelsize=7.8)
     ax1.grid(True, linestyle=":", color="#CBD5E1", alpha=0.8)

@@ -81,7 +81,7 @@ def make_taxonomy_tree():
     ]
     for px, children in leaves:
         for cx, cy, cw, ctxt in children:
-            is_ours = "Novelty" in ctxt
+            is_ours = "(This Work)" in ctxt
             ax.plot([px, cx], [0.595 if cy > 0.30 else 0.34, cy + 0.052], color="#64748B", lw=0.9, ls="--" if cy < 0.30 else "-", zorder=1)
             draw_box(
                 ax, cx, cy, cw, 0.105 if cy > 0.30 else 0.115, ctxt,

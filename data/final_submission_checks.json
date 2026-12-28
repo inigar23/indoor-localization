@@ -1,0 +1,166 @@
+{
+  "table12_vdop_true_all10": {
+    "0.00": 6.41,
+    "0.25": 3.89,
+    "0.50": 3.03,
+    "0.75": 2.54,
+    "1.00": 2.24,
+    "1.25": 2.03,
+    "1.50": 1.86,
+    "1.75": 1.73,
+    "2.00": 1.61,
+    "2.24": 1.51
+  },
+  "table16_holm_bonferroni": {
+    "max_p_holm": 0.000202,
+    "all_sig_005": true,
+    "per_test": {
+      "room_a": {
+        "coplanar_ceiling": {
+          "vs_lin": {
+            "p_raw": 0.000202,
+            "p_holm": 0.000202
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        },
+        "corner_staggered": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 3e-05,
+            "p_holm": 6e-05
+          }
+        },
+        "depso_cof": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 5e-06,
+            "p_holm": 1.5e-05
+          }
+        }
+      },
+      "room_b": {
+        "coplanar_ceiling": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        },
+        "corner_staggered": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        },
+        "depso_cof": {
+          "vs_lin": {
+            "p_raw": 2e-06,
+            "p_holm": 8e-06
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        }
+      },
+      "room_c": {
+        "coplanar_ceiling": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        },
+        "corner_staggered": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        },
+        "depso_cof": {
+          "vs_lin": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          },
+          "vs_huber": {
+            "p_raw": 0.0,
+            "p_holm": 0.0
+          }
+        }
+      }
+    }
+  },
+  "room_a_dense_5x5x3": {
+    "raw_grid": 75,
+    "kept_K": 71,
+    "removed": 4,
+    "results": {
+      "de_cof": {
+        "obj_mean": 4.3317,
+        "obj_std": 0.0562,
+        "rmse_3d_mean": 0.3905,
+        "rmse_3d_std": 0.055,
+        "rmse_z_mean": 0.2646,
+        "mean_vdop": 1.28,
+        "nlos_pct": 29.0,
+        "wall_dev": 0.071
+      },
+      "pso_cof": {
+        "obj_mean": 4.5728,
+        "obj_std": 0.2156,
+        "rmse_3d_mean": 0.4219,
+        "rmse_3d_std": 0.0691,
+        "rmse_z_mean": 0.3042,
+        "mean_vdop": 1.37,
+        "nlos_pct": 28.7,
+        "wall_dev": 0.107
+      },
+      "depso_cof": {
+        "obj_mean": 4.5088,
+        "obj_std": 0.1452,
+        "rmse_3d_mean": 0.4213,
+        "rmse_3d_std": 0.073,
+        "rmse_z_mean": 0.3004,
+        "mean_vdop": 1.29,
+        "nlos_pct": 27.9,
+        "wall_dev": 0.127
+      }
+    },
+    "wilcoxon": {
+      "depso_vs_de": {
+        "mean_diff_m": 0.0149,
+        "pct_change": 4.3,
+        "p_raw": 0.813765
+      },
+      "depso_vs_pso": {
+        "mean_diff_m": -0.0051,
+        "pct_change": -1.4,
+        "p_raw": 0.373061
+      }
+    }
+  },
+  "runtime_seconds": 600.91
+}
